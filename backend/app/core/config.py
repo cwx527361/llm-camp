@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     port: int = 8000
     data_dir: Path = REPO_ROOT / "data"
     content_dir: Path = REPO_ROOT / "content"
+    labs_dir: Path = REPO_ROOT / "labs"
     db_url: str | None = None
     frontend_origin: str = "http://localhost:5173"
     llm_base_url: str = "http://localhost:1234/v1"

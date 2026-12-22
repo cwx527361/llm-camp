@@ -1,0 +1,7 @@
+title: "KV Cache 字节数计算"
+signature: "def kv_cache_bytes(batch_size: int, seq_len: int, num_kv_heads: int, head_dim: int, bytes_per_value: int = 2, num_layers: int = 1) -> int"
+timeout_seconds: 10
+hints:
+  - "每个 token 的每层、每个 KV 头要存 K 和 V 两组向量，每组 head_dim 个元素。"
+  - "先算 2（K+V）* batch * seq_len * num_layers * num_kv_heads * head_dim * bytes_per_value。"
+  - "GQA 只减少 num_kv_heads，不改变总头数 h_q；例如 q=8, kv=4 时 KV Cache 是 MHA 的一半。"

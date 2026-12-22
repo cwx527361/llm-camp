@@ -1,0 +1,7 @@
+title: "手写 RMSNorm"
+signature: "def rmsnorm(x: list[float], weight: list[float], eps: float = 1e-6) -> list[float]"
+timeout_seconds: 10
+hints:
+  - "RMS = sqrt(mean(x_i^2) + eps)，其中 mean 是对向量所有元素求平均。"
+  - "输出第 i 项：x_i / RMS * weight_i。"
+  - "完整思路：rms=math.sqrt(sum(v*v for v in x)/len(x)+eps); return [v/rms*w for v,w in zip(x,weight)]"

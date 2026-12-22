@@ -207,6 +207,89 @@ export interface DashboardData {
   }
 }
 
+export interface LabRun {
+  id: number
+  lab_id: string
+  kind: string
+  passed: boolean
+  status: string
+  duration_ms: number
+  code_md5: string
+  created_at: string
+}
+
+export interface LabItem {
+  id: string
+  unit_id: string
+  type: 'visual' | 'code' | 'experiment'
+  title: string
+  description: string
+  entry: string
+  tags: string[]
+  difficulty: number
+  est_minutes: number
+  task?: string
+  passed: boolean
+  last_run: LabRun | null
+}
+
+export interface LabDetail extends LabItem {
+  recent_runs: LabRun[]
+  starter?: string
+  signature?: string
+  timeout_seconds?: number
+  hint_count?: number
+}
+
+export interface LabTestResult {
+  name: string
+  passed: boolean
+  message: string
+}
+
+export interface LabRunResponse {
+  lab_id: string
+  run_id: number
+  created_at: string
+  passed: boolean
+  status: string
+  tests: LabTestResult[]
+  stdout: string
+  stderr: string
+  duration_ms: number
+  code_md5: string
+}
+
+export interface ExperimentItem {
+  id: string
+  title: string
+  description: string
+  source: string
+  tags: string[]
+  timeout: number
+  passed: boolean
+  last_run: {
+    id: number
+    exp_id: string
+    exit_code: number
+    status: string
+    duration_ms: number
+    created_at: string
+  } | null
+}
+
+export interface ExperimentRunResponse {
+  exp_id: string
+  run_id: number
+  created_at: string
+  passed: boolean
+  status: string
+  exit_code: number
+  stdout: string
+  stderr: string
+  duration_ms: number
+}
+
 export const TRACK_LABELS: Record<string, string> = {
   tool: '工具线 · Transformers 实战',
   principle: '原理线 · 现代 LLM 组件',

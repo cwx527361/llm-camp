@@ -2,6 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { NavLink, Route, Routes } from 'react-router-dom'
 import { DashboardPage } from './pages/DashboardPage'
+import { ExperimentsPage } from './pages/ExperimentsPage'
+import { LabDetailPage } from './pages/LabDetailPage'
+import { LabsPage } from './pages/LabsPage'
 import { MistakesPage } from './pages/MistakesPage'
 import { ReviewPage } from './pages/ReviewPage'
 import { RoadmapPage } from './pages/RoadmapPage'
@@ -109,7 +112,9 @@ export default function App() {
           <Route path="/units/:slug" element={<UnitPage />} />
           <Route path="/review" element={<ReviewPage />} />
           <Route path="/mistakes" element={<MistakesPage />} />
-          <Route path="/labs" element={<Placeholder title="实验室" />} />
+          <Route path="/labs" element={<LabsPage />} />
+          <Route path="/labs/experiments" element={<ExperimentsPage />} />
+          <Route path="/labs/:id" element={<LabDetailPage />} />
           <Route path="/tutor" element={<Placeholder title="AI 助教" />} />
           <Route path="/interview" element={<Placeholder title="模拟面试" />} />
           <Route path="/frontier" element={<Placeholder title="前沿雷达" />} />

@@ -13,7 +13,7 @@ def meta(request: Request) -> dict:
         "features": {
             "content": True,
             "learning_loop": True,
-            "labs": False,
+            "labs": True,
             "training": False,
             "tutor": False,
             "interview": False,

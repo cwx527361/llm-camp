@@ -138,3 +138,27 @@ class DailyStat(Base):
     correct: Mapped[int] = mapped_column(Integer, default=0)
     study_minutes: Mapped[int] = mapped_column(Integer, default=0)
     units_completed: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class LabRun(Base):
+    __tablename__ = "lab_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    lab_id: Mapped[str] = mapped_column(String(64), index=True)
+    kind: Mapped[str] = mapped_column(String(16))
+    passed: Mapped[bool] = mapped_column(Boolean, default=False)
+    status: Mapped[str] = mapped_column(String(16), default="failed")
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+    code_md5: Mapped[str] = mapped_column(String(32), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ExperimentRun(Base):
+    __tablename__ = "experiment_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    exp_id: Mapped[str] = mapped_column(String(64), index=True)
+    exit_code: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(16), default="passed")
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

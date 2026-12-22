@@ -1,0 +1,97 @@
+# Lab registry (spec 004, FR-A01)
+# Visual labs are rendered by the React frontend; code labs live under labs/code/<id>/.
+labs:
+  - id: softmax-temperature
+    unit_id: attn-01-softmax
+    type: visual
+    title: "Softmax 温度实验室"
+    description: "调节 logits 与温度，观察概率分布如何从平滑变成尖锐。"
+    entry: visual/softmax-temperature
+    tags: [attention, softmax, temperature]
+    difficulty: 2
+    est_minutes: 10
+    task: "将温度调到 0.5，使最高概率超过 0.65。"
+
+  - id: attention-heatmap
+    unit_id: attn-01-softmax
+    type: visual
+    title: "Self-Attention 热力图"
+    description: "修改 token 的 Q / K 向量，观察缩放点积分数和注意力热力图。"
+    entry: visual/attention-heatmap
+    tags: [attention, softmax, heatmap]
+    difficulty: 3
+    est_minutes: 15
+    task: "让 token 1 对 token 2 的注意力权重超过 0.5。"
+
+  - id: rope-rotation
+    unit_id: arch-01-gqa
+    type: visual
+    title: "RoPE 旋转位置编码"
+    description: "用 2D 平面旋转理解 RoPE：位置 pos 与基础角决定旋转了多少度。"
+    entry: visual/rope-rotation
+    tags: [position, rope, rotation]
+    difficulty: 3
+    est_minutes: 12
+    task: "设置位置 pos = 3 与基础角 θ = 60°，让旋转角正好为 180°。"
+
+  - id: kv-cache-calculator
+    unit_id: arch-01-gqa
+    type: visual
+    title: "KV Cache 计算器"
+    description: "对比 MHA / GQA / MQA / MLA 在不同配置下的 KV Cache 显存。"
+    entry: visual/kv-cache-calculator
+    tags: [inference, kv-cache, gqa, mla]
+    difficulty: 3
+    est_minutes: 12
+    task: "把 GQA 的 KV 头数设为 2（总头数 8），使 GQA 显存为 MHA 的 25%。"
+
+  - id: sampling-playground
+    unit_id: attn-01-softmax
+    type: visual
+    title: "采样策略实验台"
+    description: "调整温度、top-k、top-p，观察候选集合与概率如何变化。"
+    entry: visual/sampling-playground
+    tags: [inference, sampling, temperature, top-k, top-p]
+    difficulty: 3
+    est_minutes: 15
+    task: "设置 top_k = 2、温度 0.5，使候选恰好为 2 个且最高概率超过 0.75。"
+
+  - id: code-softmax
+    unit_id: attn-01-softmax
+    type: code
+    title: "手写数值稳定 Softmax"
+    description: "用 Python 实现 softmax(x)，通过减最大值避免 exp 溢出。"
+    entry: code/code-softmax
+    tags: [attention, softmax, python, code]
+    difficulty: 2
+    est_minutes: 15
+
+  - id: code-attention
+    unit_id: attn-01-softmax
+    type: code
+    title: "手写 Scaled Dot-Product Attention"
+    description: "用 Python 实现缩放点积注意力，返回输出与注意力权重。"
+    entry: code/code-attention
+    tags: [attention, python, code]
+    difficulty: 4
+    est_minutes: 25
+
+  - id: code-rmsnorm
+    unit_id: norm-01-rmsnorm
+    type: code
+    title: "手写 RMSNorm"
+    description: "实现 RMSNorm，理解它相比 LayerNorm 去掉了什么。"
+    entry: code/code-rmsnorm
+    tags: [normalization, rmsnorm, python, code]
+    difficulty: 3
+    est_minutes: 15
+
+  - id: code-gqa-kv-cache
+    unit_id: arch-01-gqa
+    type: code
+    title: "实现 KV Cache 字节数计算"
+    description: "写出 KV Cache 的元素/字节数公式，比较 MHA 与 GQA。"
+    entry: code/code-gqa-kv-cache
+    tags: [inference, kv-cache, gqa, python, code]
+    difficulty: 3
+    est_minutes: 15

@@ -1,0 +1,7 @@
+title: "手写数值稳定 Softmax"
+signature: "def softmax(x: list[float]) -> list[float]"
+timeout_seconds: 10
+hints:
+  - "先求最大值 m = max(x)，再对每一项计算 exp(x_i - m)，避免 exp(1000) 溢出。"
+  - "把所有 exp(x_i - m) 求和，每一项除以这个总和即可得到概率。"
+  - "完整思路：m=max(x); exps=[math.exp(v-m) for v in x]; total=sum(exps); return [e/total for e in exps]"

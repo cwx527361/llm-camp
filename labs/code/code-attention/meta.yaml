@@ -1,0 +1,7 @@
+title: "手写 Scaled Dot-Product Attention"
+signature: "def scaled_dot_product_attention(q, k, v) -> tuple[list[list[float]], list[list[float]]]"
+timeout_seconds: 10
+hints:
+  - "scores[i][j] = dot(q[i], k[j]) / sqrt(d_k)，其中 d_k 是 q[i] 的维数。"
+  - "对 scores 的每一行做 softmax 得到注意力权重 weights。"
+  - "output 的第 i 行是 weights[i] 对 v 各行的加权和；返回 (output, weights)。"

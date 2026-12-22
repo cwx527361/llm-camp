@@ -1,0 +1,28 @@
+# Experiment whitelist (spec 004, FR-A04). Commands are argument arrays, never shell strings.
+experiments:
+  - id: exp-softmax-stability
+    title: "数值稳定 Softmax 对照"
+    description: "对比直接 exp 与减最大值写法在 [1000, 1001, 1002] 上的差异。"
+    command: ["python", "-I", "labs/experiments/exp_softmax_stability.py"]
+    cwd: "."
+    timeout: 10
+    source: "https://transformers.run/c1/attention/"
+    tags: [attention, softmax, numerical-stability]
+
+  - id: exp-rmsnorm-vs-layernorm
+    title: "RMSNorm vs LayerNorm 对照"
+    description: "在同一组向量上观察两种归一化的输出、均值与 RMS。"
+    command: ["python", "-I", "labs/experiments/exp_rmsnorm_vs_layernorm.py"]
+    cwd: "."
+    timeout: 10
+    source: "https://www.minimind.wiki/"
+    tags: [normalization, rmsnorm, layernorm]
+
+  - id: exp-gqa-kv-cache
+    title: "MHA / GQA / MQA 的 KV Cache 对照"
+    description: "固定 24 层、8 个 Q 头、2048 上下文，观察 KV Cache 显存如何变化。"
+    command: ["python", "-I", "labs/experiments/exp_gqa_kv_cache.py"]
+    cwd: "."
+    timeout: 10
+    source: "https://arxiv.org/abs/2305.13245"
+    tags: [inference, kv-cache, gqa]
