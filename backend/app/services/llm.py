@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import json
 import re
 from collections.abc import AsyncIterator
@@ -56,7 +57,13 @@ def is_local_url(base_url: str) -> bool:
         host = (urlparse(base_url).hostname or "").lower()
     except ValueError:
         return False
-    return host in {"localhost", "127.0.0.1", "::1", "0.0.0.0"}
+    if host in {"localhost", "0.0.0.0"}:
+        return True
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return address.is_loopback or address.is_private
 
 
 def _friendly_network_error(exc: Exception) -> str:
@@ -69,10 +76,18 @@ def _friendly_network_error(exc: Exception) -> str:
     return f"模型服务请求失败：{exc}"
 
 
+def _client(timeout: httpx.Timeout | float, base_url: str) -> httpx.AsyncClient:
+    # macOS/system proxies are discovered from system settings even when no
+    # proxy env vars are set. Never send localhost/LAN model traffic through
+    # those proxies (LM Studio would otherwise receive the proxy's 502).
+    # Remote user-configured endpoints keep the system proxy behaviour.
+    return httpx.AsyncClient(timeout=timeout, trust_env=not is_local_url(base_url))
+
+
 async def fetch_models(base_url: str, timeout: float = STATUS_TIMEOUT) -> list[str]:
     url = f"{base_url.rstrip('/')}/models"
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(timeout)) as client:
+        async with _client(httpx.Timeout(timeout), base_url) as client:
             response = await client.get(url)
             response.raise_for_status()
             data = response.json()
@@ -149,7 +164,7 @@ async def stream_chat(
         "temperature": temperature,
     }
     try:
-        async with httpx.AsyncClient(timeout=_timeout(120.0)) as client:
+        async with _client(_timeout(120.0), base_url) as client:
             async with client.stream("POST", url, json=payload) as response:
                 if response.status_code >= 400:
                     body = (await response.aread()).decode("utf-8", "replace")[:500]
@@ -231,7 +246,7 @@ async def chat_json(
             "json_schema": {"name": "llm_camp_structured", "schema": schema},
         }
     try:
-        async with httpx.AsyncClient(timeout=_timeout(timeout)) as client:
+        async with _client(_timeout(timeout), base_url) as client:
             response = await client.post(url, json=payload)
             if response.status_code in {400, 422} and schema is not None:
                 # Some LM Studio builds/models reject json_schema; retry with json_object.
@@ -265,7 +280,7 @@ async def embed_texts(
     url = f"{base_url.rstrip('/')}/embeddings"
     payload = {"model": model, "input": inputs}
     try:
-        async with httpx.AsyncClient(timeout=_timeout(timeout)) as client:
+        async with _client(_timeout(timeout), base_url) as client:
             response = await client.post(url, json=payload)
             response.raise_for_status()
             data = response.json()

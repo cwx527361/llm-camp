@@ -1,4 +1,48 @@
+import asyncio
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
 from app.services import llm
+
+
+class _ModelsHandler(BaseHTTPRequestHandler):
+    def do_GET(self) -> None:  # noqa: N802
+        body = json.dumps({"data": [{"id": "local-model"}]}).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, format: str, *args: object) -> None:
+        return
+
+
+def test_local_endpoint_bypasses_system_proxy(monkeypatch):
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _ModelsHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        # Simulate a system proxy that does not answer for localhost, like the
+        # macOS proxy configuration that caused httpx to receive 502 for LM Studio.
+        monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:9")
+        monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:9")
+        monkeypatch.setenv("ALL_PROXY", "http://127.0.0.1:9")
+        monkeypatch.delenv("NO_PROXY", raising=False)
+        monkeypatch.delenv("no_proxy", raising=False)
+        url = f"http://127.0.0.1:{server.server_port}/v1"
+        assert asyncio.run(llm.fetch_models(url)) == ["local-model"]
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_local_url_detection_covers_private_networks():
+    assert llm.is_local_url("http://localhost:1235/v1") is True
+    assert llm.is_local_url("http://127.0.0.1:1234/v1") is True
+    assert llm.is_local_url("http://192.168.1.20:1234/v1") is True
+    assert llm.is_local_url("https://example.com/v1") is False
 
 
 def test_status_offline_and_online(client, monkeypatch):
