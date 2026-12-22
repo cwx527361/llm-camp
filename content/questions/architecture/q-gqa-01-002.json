@@ -1,0 +1,15 @@
+{
+  "id": "q-gqa-01-002",
+  "unit_id": "arch-01-gqa",
+  "type": "cloze",
+  "stem_md": "在 GQA 中，每个 KV 头被 h_q / {{1}} 个 Q 头共享；MiniMind 的 q=8, kv=4 即每 2 个 Q 头共享 1 组 K/V。",
+  "template": "每个 KV 头被 h_q / {{1}} 个 Q 头共享",
+  "answers": ["h_kv"],
+  "explanation_md": "Q 头被分成 h_kv 组，每组共享一个 KV 头，因此每组的 Q 头数为 h_q / h_kv。",
+  "difficulty": 2,
+  "bloom": "understand",
+  "tags": ["attention", "gqa"],
+  "source": {"kind": "adapted", "url": "https://arxiv.org/abs/2305.13245", "license": "arXiv"},
+  "status": "verified",
+  "version": 1
+}

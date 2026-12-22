@@ -1,0 +1,28 @@
+{
+  "id": "q-norm-01-003",
+  "unit_id": "norm-01-rmsnorm",
+  "type": "oral",
+  "stem_md": "讲清楚 RMSNorm 的公式、它相比 LayerNorm 省了什么，以及为什么现代 LLM 常用 Pre-RMSNorm。",
+  "key_points": [
+    "RMSNorm: y = x / sqrt(mean(x^2) + eps) * gamma",
+    "省去均值中心化与偏置 beta，减少一次归约与参数",
+    "Pre-Norm 让残差路径保持干净，深层更稳定"
+  ],
+  "follow_ups": [
+    {
+      "question": "RMSNorm 里的 eps 有什么作用？",
+      "hit_points": ["防止除零", "数值稳定性"]
+    },
+    {
+      "question": "为什么 Post-LN 在深层网络中更难训练？",
+      "hit_points": ["梯度回传路径经过归一化", "对 warmup 更敏感", "训练初期不稳定"]
+    }
+  ],
+  "explanation_md": "先写公式，再对比 LayerNorm，最后讲 Pre-LN 的残差路径与训练稳定性。",
+  "difficulty": 3,
+  "bloom": "understand",
+  "tags": ["normalization", "rmsnorm", "oral"],
+  "source": {"kind": "adapted", "url": "https://www.minimind.wiki/knowledge_base", "license": "Apache-2.0"},
+  "status": "verified",
+  "version": 1
+}

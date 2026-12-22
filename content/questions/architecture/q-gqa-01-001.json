@@ -1,0 +1,15 @@
+{
+  "id": "q-gqa-01-001",
+  "unit_id": "arch-01-gqa",
+  "type": "single",
+  "stem_md": "MiniMind 配置 q=8 个头、kv=4 个头，相比 MHA(q=8, kv=8)，KV Cache 约变为原来的？",
+  "options": ["1/4", "1/2", "2 倍", "不变"],
+  "answer": "B",
+  "explanation_md": "KV 头数从 8 减到 4，KV Cache 约减半。",
+  "difficulty": 2,
+  "bloom": "apply",
+  "tags": ["attention", "gqa", "kv-cache"],
+  "source": {"kind": "adapted", "url": "https://arxiv.org/abs/2305.13245", "license": "arXiv"},
+  "status": "verified",
+  "version": 1
+}

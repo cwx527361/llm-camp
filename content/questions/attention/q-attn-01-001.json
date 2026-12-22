@@ -1,0 +1,15 @@
+{
+  "id": "q-attn-01-001",
+  "unit_id": "attn-01-softmax",
+  "type": "single",
+  "stem_md": "在数值稳定的 softmax 实现中，通常会对输入先做哪一步？",
+  "options": ["除以最大值", "减去最大值", "取绝对值", "加一个随机噪声"],
+  "answer": "B",
+  "explanation_md": "利用平移不变性，先减去最大值 m，使最大指数项为 exp(0)=1，避免 exp 溢出。",
+  "difficulty": 2,
+  "bloom": "understand",
+  "tags": ["attention", "softmax", "numerical-stability"],
+  "source": {"kind": "adapted", "url": "https://transformers.run/c1/attention/", "license": "Apache-2.0"},
+  "status": "verified",
+  "version": 1
+}

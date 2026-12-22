@@ -1,0 +1,20 @@
+{
+  "id": "q-attn-01-002",
+  "unit_id": "attn-01-softmax",
+  "type": "single",
+  "stem_md": "Attention 中除以 sqrt(d_k) 的主要目的是？",
+  "options": [
+    "减少模型参数量",
+    "把点积方差控制在 1 左右，避免 softmax 饱和",
+    "保证注意力权重非负",
+    "替代位置编码"
+  ],
+  "answer": "B",
+  "explanation_md": "若 q、k 各分量方差为 1，则点积方差为 d_k；除以 sqrt(d_k) 后方差约为 1。",
+  "difficulty": 2,
+  "bloom": "understand",
+  "tags": ["attention", "scaling"],
+  "source": {"kind": "adapted", "url": "https://transformers.run/c1/attention/", "license": "Apache-2.0"},
+  "status": "verified",
+  "version": 1
+}

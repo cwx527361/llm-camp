@@ -1,0 +1,20 @@
+{
+  "id": "q-norm-01-002",
+  "unit_id": "norm-01-rmsnorm",
+  "type": "multi",
+  "stem_md": "以下关于 Pre-LN（Pre-RMSNorm）说法正确的有哪些？",
+  "options": [
+    "归一化放在子层（Attention/FFN）之前",
+    "残差主路径不经过归一化，梯度更易回流",
+    "训练通常比 Post-LN 更稳定",
+    "完全不需要 warmup"
+  ],
+  "answer": ["A", "B", "C"],
+  "explanation_md": "Pre-Norm 把归一化移到子层入口，残差路径干净；通常更稳定，但仍可能需要 warmup。",
+  "difficulty": 3,
+  "bloom": "apply",
+  "tags": ["normalization", "pre-ln"],
+  "source": {"kind": "adapted", "url": "https://www.minimind.wiki/knowledge_base", "license": "Apache-2.0"},
+  "status": "verified",
+  "version": 1
+}

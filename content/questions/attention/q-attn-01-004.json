@@ -1,0 +1,28 @@
+{
+  "id": "q-attn-01-004",
+  "unit_id": "attn-01-softmax",
+  "type": "oral",
+  "stem_md": "用 60 秒讲清楚 softmax 在 Attention 中的作用，以及为什么要除以 sqrt(d_k)。",
+  "key_points": [
+    "把任意实数打分变成非负、和为 1 的权重",
+    "减去最大值保证数值稳定，利用平移不变性",
+    "除以 sqrt(d_k) 控制点积方差，避免 softmax 饱和与梯度消失"
+  ],
+  "follow_ups": [
+    {
+      "question": "如果不除以 sqrt(d_k)，d_k=512 时可能会怎样？",
+      "hit_points": ["点积方差随 d_k 增大", "softmax 近似 one-hot", "注意力梯度变小"]
+    },
+    {
+      "question": "温度 tau 如何影响 softmax？",
+      "hit_points": ["tau 小 -> 分布更尖", "tau 大 -> 分布更平"]
+    }
+  ],
+  "explanation_md": "回答时先讲 softmax 的归一化作用，再讲数值稳定，最后讲缩放与方差的关系。",
+  "difficulty": 3,
+  "bloom": "understand",
+  "tags": ["attention", "softmax", "oral"],
+  "source": {"kind": "adapted", "url": "https://transformers.run/c1/attention/", "license": "Apache-2.0"},
+  "status": "verified",
+  "version": 1
+}

@@ -1,0 +1,68 @@
+# llm-camp
+
+[![CI](https://github.com/cwx527361/llm-camp/actions/workflows/ci.yml/badge.svg)](https://github.com/cwx527361/llm-camp/actions/workflows/ci.yml)
+
+本地运行的大模型学习训练营：把 transformers.run、minimind.wiki、MiniMind 与 2026 前沿技术，做成可学、可练、可测、可面试的本地工作台。
+
+- 技术栈：FastAPI + SQLite + React/Vite + LM Studio（可选）
+- 开发方式：Spec-Driven Development（[Spec Kit](https://github.com/github/spec-kit)）
+- 数据全部保存在本机 `data/`，服务只绑定 `127.0.0.1`
+
+## 状态
+
+| 里程碑 | 内容 | 状态 |
+|---|---|---|
+| M0 | Platform foundation（骨架、配置、CI） | ✅ 已完成 |
+| M1 | 内容系统 + 学习闭环 | 🚧 进行中（学习地图 / 单元 / 答题 / FSRS 复习 / 错题本 / 仪表盘已落地，内容持续扩充） |
+| M2 | 实验室 + Mac 小模型训练 | ⏳ |
+| M3 | AI 助教 + 模拟面试 | ⏳ |
+| M4 | 前沿雷达 + 深度内容 | ⏳ |
+| M5 | 打磨与 v1.0 | ⏳ |
+
+## 当前已实现（M0 + M1）
+
+- 三轨学习地图：前置依赖锁定、可学习 / 已完成状态、总体与分轨进度
+- 单元页：Markdown + KaTeX 渲染、完成 / 撤销完成、信心记录、笔记自动保存
+- 随堂测验：单选、多选、填空、口述（60 秒计时 + 要点自评）即时判分与解析
+- 间隔复习：自实现 FSRS 调度，Again / Hard / Good / Easy 评分与到期队列
+- 错题本：自动收集答错或评分 ≤ Hard 的题，可重做、可标记已掌握
+- 仪表盘：今日任务、连续天数、7/30 天正确率、六维雷达、薄弱标签、未来 7 天到期预测
+- 设置页：LM Studio 端点与模型名配置（不可用时核心学习流程不受影响）
+
+## 快速开始
+
+前置：macOS + [uv](https://docs.astral.sh/uv/) + Node 20+ + pnpm；LM Studio 可选。
+
+```bash
+make setup
+make dev        # 后端 http://127.0.0.1:8000，前端 http://localhost:5173
+```
+
+API 文档：http://127.0.0.1:8000/docs
+
+## 常用命令
+
+```bash
+make doctor          # 检查本机工具 / 端口 / LM Studio
+make test            # 后端测试 + 内容校验 + 前端测试
+make lint            # ruff + mypy + eslint
+make build           # 前端构建
+```
+
+## 目录结构
+
+```
+backend/       FastAPI 后端 + SQLite + Alembic
+frontend/      React + Vite + TypeScript 前端
+content/       学习单元 / 题库 / 前沿条目（M1 起）
+labs/          代码实验与可视化（M2 起）
+training/      Mac 小模型训练包（M2 起）
+specs/         SDD 规格工件（001–009）
+scripts/       校验与同步脚本
+docs/          架构文档与 ADR
+data/          本地数据（gitignore）
+```
+
+## 许可
+
+代码 MIT；第三方内容/代码保留原许可，见 `THIRD_PARTY_NOTICES.md`。

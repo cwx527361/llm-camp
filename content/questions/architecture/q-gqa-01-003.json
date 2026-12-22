@@ -1,0 +1,30 @@
+{
+  "id": "q-gqa-01-003",
+  "unit_id": "arch-01-gqa",
+  "type": "oral",
+  "stem_md": "对比 MHA、GQA、MQA 与 MLA，说明它们各自解决了什么问题、代价是什么。",
+  "key_points": [
+    "MHA：每个 Q 头独立 KV，质量基线，KV Cache 最大",
+    "GQA：K/V 头少于 Q 头，按比例共享，降低 KV Cache 与 K/V 参数",
+    "MQA：KV 头=1，最省缓存但质量损失风险最大",
+    "MLA：将 K/V 压缩到低维 latent 再投影，缓存更小、质量好，但计算强度更高",
+    "GQA 不改变注意力 O(n^2 d) 的 token 间复杂度，只改 KV 头数与缓存"
+  ],
+  "follow_ups": [
+    {
+      "question": "为什么解码阶段更在意 KV Cache？",
+      "hit_points": ["自回归每步复用历史 K/V", "瓶颈常在显存带宽", "序列变长缓存线性增长"]
+    },
+    {
+      "question": "DSA 和 MLA 是什么关系？",
+      "hit_points": ["DSA 是 DeepSeek Sparse Attention", "在 MLA 上做稀疏选择", "减少长上下文计算开销"]
+    }
+  ],
+  "explanation_md": "按 MHA -> MQA -> GQA -> MLA 的顺序讲取舍：缓存大小、质量、计算强度。",
+  "difficulty": 4,
+  "bloom": "analyze",
+  "tags": ["attention", "gqa", "mla", "oral"],
+  "source": {"kind": "adapted", "url": "https://arxiv.org/abs/2305.13245", "license": "arXiv"},
+  "status": "verified",
+  "version": 1
+}

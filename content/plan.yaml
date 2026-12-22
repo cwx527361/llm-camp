@@ -1,0 +1,14 @@
+plan: "10-week"
+weeks:
+  - week: 1
+    title: "直觉建立"
+    units: [attn-01-softmax]
+    target_questions: 20
+  - week: 2
+    title: "手写核心组件"
+    units: [norm-01-rmsnorm]
+    target_questions: 30
+  - week: 3
+    title: "现代架构组件"
+    units: [arch-01-gqa]
+    target_questions: 30

@@ -1,0 +1,15 @@
+{
+  "id": "q-attn-01-003",
+  "unit_id": "attn-01-softmax",
+  "type": "cloze",
+  "stem_md": "填空：由 softmax 的平移不变性可得 softmax(z + c) = softmax({{1}})。",
+  "template": "softmax(z + c) = softmax({{1}})",
+  "answers": ["z"],
+  "explanation_md": "给每个分量加同一个常数 c，分子分母同乘 exp(c)，结果不变。",
+  "difficulty": 1,
+  "bloom": "remember",
+  "tags": ["attention", "softmax"],
+  "source": {"kind": "adapted", "url": "https://transformers.run/c1/attention/", "license": "Apache-2.0"},
+  "status": "verified",
+  "version": 1
+}

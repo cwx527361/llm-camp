@@ -1,0 +1,16 @@
+sources:
+  - id: transformers-run-attention
+    title: "Transformers 库快速入门 · 注意力机制"
+    url: "https://transformers.run/c1/attention/"
+    license: "Apache-2.0"
+    usage: "summary"
+  - id: minimind-wiki
+    title: "MiniMind · 大模型训练原理教程"
+    url: "https://www.minimind.wiki/"
+    license: "见上游仓库 LICENSE"
+    usage: "summary"
+  - id: gqa-paper
+    title: "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints"
+    url: "https://arxiv.org/abs/2305.13245"
+    license: "arXiv"
+    usage: "summary"

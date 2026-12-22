@@ -1,0 +1,20 @@
+{
+  "id": "q-norm-01-001",
+  "unit_id": "norm-01-rmsnorm",
+  "type": "single",
+  "stem_md": "RMSNorm 相比 LayerNorm 主要去掉/保留了什么？",
+  "options": [
+    "去掉均值中心化，保留缩放",
+    "去掉缩放，保留均值中心化",
+    "同时去掉均值和缩放",
+    "去掉可学习权重 gamma"
+  ],
+  "answer": "A",
+  "explanation_md": "RMSNorm 只除以均方根，不减均值，也没有 beta 偏置。",
+  "difficulty": 2,
+  "bloom": "understand",
+  "tags": ["normalization", "rmsnorm"],
+  "source": {"kind": "adapted", "url": "https://www.minimind.wiki/knowledge_base", "license": "Apache-2.0"},
+  "status": "verified",
+  "version": 1
+}

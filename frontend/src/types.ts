@@ -1,0 +1,230 @@
+export type QuestionType = 'single' | 'multi' | 'cloze' | 'code' | 'oral'
+
+export interface UnitProgress {
+  status: 'not_started' | 'in_progress' | 'done' | string
+  completed_at: string | null
+  confidence: number | null
+  note_md: string
+}
+
+export interface UnitSummary {
+  id: string
+  slug: string
+  track: string
+  stage: number
+  order: number
+  title: string
+  summary: string
+  est_minutes: number
+  difficulty: number
+  exam_relevance: number
+  tags: string[]
+  prerequisites: string[]
+  objectives: string[]
+  progress: UnitProgress
+  state?: 'available' | 'locked' | 'done' | string
+}
+
+export interface TrackRoadmap {
+  track: string
+  units: UnitSummary[]
+  total: number
+  completed: number
+  percent: number
+}
+
+export interface RoadmapResponse {
+  tracks: TrackRoadmap[]
+  total: number
+  completed: number
+}
+
+export interface UnitDetail extends UnitSummary {
+  state: string
+  content_md: string
+  question_count: number
+  source_urls: string[]
+  license: string
+}
+
+export interface QuestionSource {
+  kind?: string
+  url: string
+  license: string
+}
+
+export interface FollowUp {
+  question: string
+  hit_points?: string[]
+  model_answer?: string | null
+}
+
+export interface Question {
+  id: string
+  unit_id: string
+  type: QuestionType
+  stem_md: string
+  options?: string[] | null
+  answer?: string | string[] | null
+  explanation_md?: string | null
+  difficulty: number
+  bloom: string
+  tags: string[]
+  source: QuestionSource
+  status: string
+  version: number
+  template?: string | null
+  answers?: string[] | null
+  key_points?: string[] | null
+  follow_ups?: FollowUp[] | null
+  rubric?: Record<string, unknown> | null
+  lab_id?: string | null
+}
+
+export interface QuestionsResponse {
+  items: Question[]
+  total: number
+}
+
+export interface AttemptResponse {
+  attempt_id: number
+  question_id: string
+  correct: boolean
+  answer?: string | string[] | null
+  explanation_md?: string | null
+  source: QuestionSource
+  payload: Record<string, unknown>
+  in_mistakes: boolean
+  fsrs: CardInfo | null
+  attempted_at: string
+}
+
+export interface CardInfo {
+  question_id: string
+  due_at: string | null
+  stability: number
+  difficulty: number
+  reps: number
+  lapses: number
+  state: string
+  last_review_at: string | null
+}
+
+export interface DueReviewItem {
+  question: Question
+  card: CardInfo
+}
+
+export interface DueReviewResponse {
+  items: DueReviewItem[]
+  total: number
+}
+
+export interface ReviewResponse {
+  log_id: number
+  question_id: string
+  rating: number
+  card: CardInfo
+  next_due_at: string
+  interval_days: number
+}
+
+export interface MistakeItem {
+  question: Question
+  wrong_count: number
+  last_wrong_at: string
+  resolved_at: string | null
+  resolved: boolean
+}
+
+export interface MistakesResponse {
+  items: MistakeItem[]
+  total: number
+}
+
+export interface AccuracyStats {
+  total: number
+  correct: number
+  accuracy: number
+}
+
+export interface RadarRow {
+  key: string
+  label: string
+  value: number
+  attempts: number
+  correct: number
+}
+
+export interface WeakTag {
+  tag: string
+  attempts: number
+  correct: number
+  accuracy: number
+}
+
+export interface UpcomingDue {
+  date: string
+  label: string
+  count: number
+}
+
+export interface TrackProgress {
+  track: string
+  label: string
+  total: number
+  completed: number
+  percent: number
+}
+
+export interface DashboardData {
+  date: string
+  today: {
+    due_reviews: number
+    next_unit: UnitSummary | null
+    oral_question: {
+      id: string
+      unit_id: string
+      unit_slug: string | null
+      unit_title: string | null
+      stem_md: string
+      difficulty: number
+    } | null
+  }
+  streak_days: number
+  accuracy: { d7: AccuracyStats; d30: AccuracyStats; all: AccuracyStats }
+  radar: RadarRow[]
+  weak_tags: WeakTag[]
+  upcoming_due: UpcomingDue[]
+  tracks: TrackProgress[]
+  totals: {
+    units: number
+    units_completed: number
+    units_available: number
+    questions: number
+    attempts: number
+    open_mistakes: number
+  }
+}
+
+export const TRACK_LABELS: Record<string, string> = {
+  tool: '工具线 · Transformers 实战',
+  principle: '原理线 · 现代 LLM 组件',
+  frontier: '前沿线 · 2026 技术雷达',
+}
+
+export const TRACK_ORDER: Record<string, number> = { tool: 0, principle: 1, frontier: 2 }
+
+export const TYPE_LABELS: Record<string, string> = {
+  single: '单选',
+  multi: '多选',
+  cloze: '填空',
+  code: '代码',
+  oral: '口述',
+}
+
+export const CONFIDENCE_LABELS: Record<string, string> = {
+  unsure: '不熟',
+  fuzzy: '模糊',
+  sure: '确定',
+}
