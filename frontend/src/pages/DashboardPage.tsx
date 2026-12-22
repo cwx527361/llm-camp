@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { apiGet, formatPercent } from '../api'
+import { apiGet, apiSend, formatPercent } from '../api'
 import { RadarChart } from '../components/RadarChart'
-import type { DashboardData } from '../types'
+import type { DashboardData, StudyTaskItem } from '../types'
 
 function StatTile({
   label,
@@ -23,9 +23,17 @@ function StatTile({
 }
 
 export function DashboardPage() {
+  const queryClient = useQueryClient()
   const { data, isLoading, error } = useQuery<DashboardData>({
     queryKey: ['dashboard'],
     queryFn: () => apiGet('/api/dashboard'),
+  })
+  const toggleTask = useMutation({
+    mutationFn: (task: StudyTaskItem) =>
+      apiSend(`/api/tutor/tasks/${task.id}`, 'PATCH', { done: !task.done }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+    },
   })
 
   if (isLoading) {
@@ -117,6 +125,32 @@ export function DashboardPage() {
               </div>
             )}
           </div>
+          {(today.tutor_tasks ?? []).length > 0 && (
+            <div className="mt-4 rounded-lg border border-dashed border-slate-200 p-3 dark:border-slate-700">
+              <div className="text-xs font-medium text-slate-500">AI 助教计划任务</div>
+              <ul className="mt-2 space-y-1.5">
+                {(today.tutor_tasks ?? []).map((task) => (
+                  <li key={task.id} className="flex items-start gap-2 text-sm">
+                    <button
+                      type="button"
+                      aria-label={task.done ? `标记未完成 ${task.title}` : `完成任务 ${task.title}`}
+                      disabled={toggleTask.isPending}
+                      onClick={() => toggleTask.mutate(task)}
+                      className="mt-0.5 text-base leading-none"
+                    >
+                      {task.done ? '☑' : '☐'}
+                    </button>
+                    <span className={task.done ? 'text-slate-400 line-through' : ''}>
+                      {task.title}
+                    </span>
+                    <span className="ml-auto shrink-0 text-xs text-slate-500">
+                      {task.minutes} 分钟
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="mt-4 flex flex-wrap gap-2 text-xs">
             <Link to="/roadmap" className="rounded-lg border border-slate-300 px-2.5 py-1 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
               学习地图

@@ -16,6 +16,7 @@ from app.db.models import (
     Question,
     QuestionAttempt,
     ReviewLog,
+    StudyTask,
     Unit,
     UnitProgress,
     utcnow,
@@ -402,6 +403,11 @@ def get_dashboard(db: Session = Depends(get_db)) -> dict[str, Any]:
     review_logs = db.scalars(select(ReviewLog)).all()
     cards = db.scalars(select(FsrsCard)).all()
     mistakes = db.scalars(select(Mistake)).all()
+    study_tasks = db.scalars(
+        select(StudyTask)
+        .where(StudyTask.date == today.isoformat())
+        .order_by(StudyTask.id)
+    ).all()
     questions = {q.id: q for q in db.scalars(select(Question)).all()}
 
     # Today's tasks ---------------------------------------------------------
@@ -538,6 +544,16 @@ def get_dashboard(db: Session = Depends(get_db)) -> dict[str, Any]:
             "due_reviews": due_now,
             "next_unit": next_unit,
             "oral_question": oral_question,
+            "tutor_tasks": [
+                {
+                    "id": task.id,
+                    "title": task.title,
+                    "description": task.description,
+                    "minutes": task.minutes,
+                    "done": task.done,
+                }
+                for task in study_tasks
+            ],
         },
         "streak_days": streak,
         "accuracy": {

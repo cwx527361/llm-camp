@@ -3,13 +3,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import content, health, labs, learning, meta
+from app.api.routes import content, health, labs, learning, meta, tutor
 from app.api.routes import settings as settings_routes
 from app.core.config import Settings, get_settings
 from app.core.logging import setup_logging
 from app.db.migrate import run_migrations
 from app.db.session import build_engine, build_session_factory
 from app.services.content_sync import sync_content
+from app.services.rag import reindex_rag
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -25,6 +26,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         run_migrations(settings.sqlalchemy_url)
         with session_factory() as session:
             sync_content(session, settings.content_dir)
+            reindex_rag(session, settings.content_dir)
+            session.commit()
         yield
         engine.dispose()
 
@@ -48,6 +51,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(content.router, prefix="/api")
     app.include_router(learning.router, prefix="/api")
     app.include_router(labs.router, prefix="/api")
+    app.include_router(tutor.router, prefix="/api")
     return app
 
 

@@ -34,6 +34,7 @@ const dashboard: DashboardData = {
       stem_md: '讲清楚 softmax 的作用',
       difficulty: 3,
     },
+    tutor_tasks: [],
   },
   streak_days: 3,
   accuracy: {

@@ -15,7 +15,7 @@ def meta(request: Request) -> dict:
             "learning_loop": True,
             "labs": True,
             "training": False,
-            "tutor": False,
+            "tutor": True,
             "interview": False,
             "frontier": False,
         },

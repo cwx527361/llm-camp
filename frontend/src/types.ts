@@ -190,6 +190,7 @@ export interface DashboardData {
       stem_md: string
       difficulty: number
     } | null
+    tutor_tasks: StudyTaskItem[]
   }
   streak_days: number
   accuracy: { d7: AccuracyStats; d30: AccuracyStats; all: AccuracyStats }
@@ -288,6 +289,142 @@ export interface ExperimentRunResponse {
   stdout: string
   stderr: string
   duration_ms: number
+}
+
+export interface StudyTaskItem {
+  id: number
+  title: string
+  description: string
+  minutes: number
+  done: boolean
+}
+
+export interface TutorStatus {
+  connected: boolean
+  models: string[]
+  base_url: string
+  model: string
+  selected_model: string | null
+  is_local: boolean
+  error: string | null
+  rag_chunks: number
+}
+
+export interface Citation {
+  source_type: string
+  source_id: string
+  title: string
+  url: string
+  anchor: string
+}
+
+export interface TutorMessageData {
+  id: number
+  session_id: string
+  role: 'user' | 'assistant' | 'system'
+  content: string
+  citations: Citation[]
+  created_at: string
+}
+
+export interface ChatMessage {
+  id?: number | string
+  role: 'user' | 'assistant'
+  content: string
+  citations?: Citation[]
+  pending?: boolean
+}
+
+export interface TutorSessionSummary {
+  id: string
+  mode: string
+  title: string
+  unit_id: string | null
+  message_count: number
+  last_message: string
+  created_at: string
+  updated_at: string
+}
+
+export interface TutorSessionDetail {
+  id: string
+  mode: string
+  title: string
+  unit_id: string | null
+  created_at: string
+  updated_at: string
+  messages: TutorMessageData[]
+}
+
+export interface GeneratedFollowUp {
+  question: string
+  hit_points?: string[]
+  model_answer?: string | null
+}
+
+export interface GeneratedQuestionPayload {
+  type: 'single' | 'multi' | 'cloze' | 'oral'
+  stem_md: string
+  options?: string[] | null
+  answer?: string | string[] | null
+  explanation_md?: string | null
+  difficulty: number
+  tags?: string[]
+  template?: string | null
+  answers?: string[] | null
+  key_points?: string[] | null
+  follow_ups?: GeneratedFollowUp[] | null
+  rubric?: Record<string, unknown> | null
+}
+
+export interface TutorDraft {
+  id: string
+  kind: string
+  unit_id: string | null
+  payload: GeneratedQuestionPayload
+  status: 'draft' | 'accepted' | 'discarded' | string
+  question_id: string | null
+  created_at: string
+  updated_at: string
+  notice: string
+}
+
+export interface OralDimensionScore {
+  dimension: string
+  score: number
+  max_score: number
+  comment: string
+}
+
+export interface OralGradeResult {
+  question_id: string
+  total_score: number
+  max_score: number
+  passed: boolean
+  dimensions: OralDimensionScore[]
+  hit_points: string[]
+  missing_points: string[]
+  improved_answer: string
+  follow_up_questions: string[]
+  notice: string
+  model: string
+}
+
+export interface StudyPlanTask {
+  title: string
+  description: string
+  minutes: number
+  type: string
+}
+
+export interface StudyPlanResult {
+  date: string
+  summary: string
+  total_minutes: number
+  tasks: StudyPlanTask[]
+  notice: string
+  model: string
+  snapshot: Record<string, unknown>
 }
 
 export const TRACK_LABELS: Record<string, string> = {

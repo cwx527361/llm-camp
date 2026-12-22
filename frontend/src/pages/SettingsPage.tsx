@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { apiGet, apiPut } from '../api'
+import type { TutorStatus } from '../types'
 
 interface SettingsData {
   llm_base_url: string
@@ -9,11 +10,23 @@ interface SettingsData {
   locale: string
 }
 
+function isLocalEndpoint(value: string): boolean {
+  try {
+    const host = new URL(value).hostname.toLowerCase()
+    return ['localhost', '127.0.0.1', '::1', '0.0.0.0'].includes(host)
+  } catch {
+    return true
+  }
+}
+
 function SettingsForm({ initial }: { initial: SettingsData }) {
   const queryClient = useQueryClient()
   const [baseUrl, setBaseUrl] = useState(initial.llm_base_url)
   const [model, setModel] = useState(initial.llm_model)
   const [saved, setSaved] = useState(false)
+  const [status, setStatus] = useState<TutorStatus | null>(null)
+  const [testing, setTesting] = useState(false)
+  const [testError, setTestError] = useState<string | null>(null)
   const mutation = useMutation({
     mutationFn: () =>
       apiPut<SettingsData>('/api/settings', {
@@ -23,8 +36,25 @@ function SettingsForm({ initial }: { initial: SettingsData }) {
     onSuccess: (result) => {
       queryClient.setQueryData(['settings'], result)
       setSaved(true)
+      setStatus(null)
+      setTestError(null)
     },
   })
+
+  async function testConnection() {
+    setTesting(true)
+    setTestError(null)
+    setStatus(null)
+    try {
+      const result = await apiGet<TutorStatus>('/api/tutor/status')
+      setStatus(result)
+      void queryClient.invalidateQueries({ queryKey: ['tutor-status'] })
+    } catch (caught) {
+      setTestError(caught instanceof Error ? caught.message : '连接测试失败')
+    } finally {
+      setTesting(false)
+    }
+  }
 
   return (
     <form
@@ -49,6 +79,11 @@ function SettingsForm({ initial }: { initial: SettingsData }) {
         <p className="mt-1 text-xs text-slate-500">
           默认 http://localhost:1234/v1。仅保存在本机 SQLite，不发送到云端。
         </p>
+        {!isLocalEndpoint(baseUrl) && (
+          <div className="mt-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200">
+            ⚠️ 当前端点不是 localhost。保存后，AI 助教会把你的提问与检索上下文发送到这个外部地址。
+          </div>
+        )}
       </div>
       <div>
         <label htmlFor="llm-model" className="text-sm font-medium">
@@ -78,6 +113,57 @@ function SettingsForm({ initial }: { initial: SettingsData }) {
           <span className="text-sm text-red-600 dark:text-red-400">
             保存失败：{mutation.error.message}
           </span>
+        )}
+      </div>
+      <div className="border-t border-slate-100 pt-4 dark:border-slate-800">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={testing}
+            onClick={() => void testConnection()}
+            className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+          >
+            {testing ? '测试中…（最多 3 秒）' : '测试已保存的连接'}
+          </button>
+          <span className="text-xs text-slate-500">测试使用已保存的设置</span>
+        </div>
+        {testError && (
+          <div className="mt-2 text-sm text-red-600 dark:text-red-400">测试失败：{testError}</div>
+        )}
+        {status && (
+          <div
+            className={`mt-2 rounded-lg border px-3 py-2 text-sm ${
+              status.connected
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100'
+                : 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100'
+            }`}
+          >
+            {status.connected ? (
+              <>
+                已连接 · {status.models.length} 个模型可用
+                {status.models.length > 0 && (
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {status.models.map((name) => (
+                      <button
+                        key={name}
+                        type="button"
+                        onClick={() => setModel(name)}
+                        className={`rounded-full border px-2 py-0.5 text-xs ${
+                          model === name
+                            ? 'border-emerald-500 bg-emerald-600 text-white'
+                            : 'border-emerald-300 hover:bg-emerald-100 dark:border-emerald-800 dark:hover:bg-emerald-900'
+                        }`}
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <>未连接：{status.error}</>
+            )}
+          </div>
         )}
       </div>
     </form>

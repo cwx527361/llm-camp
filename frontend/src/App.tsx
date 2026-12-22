@@ -9,6 +9,7 @@ import { MistakesPage } from './pages/MistakesPage'
 import { ReviewPage } from './pages/ReviewPage'
 import { RoadmapPage } from './pages/RoadmapPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { TutorPage } from './pages/TutorPage'
 import { UnitPage } from './pages/UnitPage'
 import { UnitsPage } from './pages/UnitsPage'
 
@@ -115,7 +116,7 @@ export default function App() {
           <Route path="/labs" element={<LabsPage />} />
           <Route path="/labs/experiments" element={<ExperimentsPage />} />
           <Route path="/labs/:id" element={<LabDetailPage />} />
-          <Route path="/tutor" element={<Placeholder title="AI 助教" />} />
+          <Route path="/tutor" element={<TutorPage />} />
           <Route path="/interview" element={<Placeholder title="模拟面试" />} />
           <Route path="/frontier" element={<Placeholder title="前沿雷达" />} />
           <Route path="/settings" element={<SettingsPage />} />
