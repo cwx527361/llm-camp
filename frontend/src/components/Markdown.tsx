@@ -4,7 +4,6 @@ import ReactMarkdown from 'react-markdown'
 import remarkMath from 'remark-math'
 import { isValidElement, useMemo, type ReactNode } from 'react'
 import 'katex/dist/katex.min.css'
-import 'highlight.js/styles/github-dark-dimmed.css'
 
 function headingText(node: ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node)
