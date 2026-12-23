@@ -1,0 +1,15 @@
+{
+  "id": "q-token-01-002",
+  "unit_id": "token-01-tokenizer",
+  "type": "cloze",
+  "stem_md": "填空：BPE 每轮统计相邻符号对的频次，并把出现次数最{{1}}的那一对合并成新符号。",
+  "template": "BPE 每轮合并出现次数最{{1}}的相邻符号对",
+  "answers": ["多"],
+  "explanation_md": "BPE 从字符/字节出发，重复“统计相邻 pair → 合并最高频 pair”的贪心过程，直到达到目标词表大小。",
+  "difficulty": 1,
+  "bloom": "remember",
+  "tags": ["tokenizer", "bpe"],
+  "source": {"kind": "adapted", "url": "https://huggingface.co/docs/tokenizers/index", "license": "Apache-2.0"},
+  "status": "verified",
+  "version": 1
+}

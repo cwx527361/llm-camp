@@ -73,6 +73,83 @@ class QuestionModel(BaseModel):
     lab_id: str | None = None
 
 
+class ResourceModel(BaseModel):
+    id: str
+    title: str
+    url: str = Field(pattern=r"^https?://")
+    kind: str
+    language: str
+    license: str
+    why: str
+    tags: list[str] = Field(default_factory=list)
+
+
+class PracticeModel(BaseModel):
+    title: str
+    source: str
+    steps: list[str] = Field(min_length=1)
+    acceptance: str
+
+
+class ModuleModel(BaseModel):
+    id: str
+    kind: Literal["core", "practice", "capstone"]
+    title: str
+    summary: str
+    est_minutes: int = Field(ge=15)
+    unit_ids: list[str] = Field(default_factory=list)
+    resource_ids: list[str] = Field(default_factory=list)
+    outcomes: list[str] = Field(min_length=1)
+    practice: PracticeModel
+
+
+class StageModel(BaseModel):
+    id: str
+    order: int = Field(ge=1)
+    icon: str = ""
+    title: str
+    short_title: str
+    goal: str
+    outcomes: list[str] = Field(min_length=1)
+    est_weeks: float = Field(gt=0)
+    modules: list[ModuleModel] = Field(min_length=1)
+
+
+class CurriculumModel(BaseModel):
+    version: int = 1
+    updated_at: str
+    title: str
+    subtitle: str
+    estimated_weeks: int = Field(ge=1)
+    how_to_use: list[str] = Field(min_length=1)
+    stages: list[StageModel] = Field(min_length=1)
+
+
+class PlanWeekModel(BaseModel):
+    week: int = Field(ge=1)
+    stage_id: str
+    title: str
+    focus: str
+    unit_ids: list[str] = Field(default_factory=list)
+    resource_ids: list[str] = Field(default_factory=list)
+    practice: str
+    checkpoint: str
+
+
+class StudyPlanModel(BaseModel):
+    id: str
+    title: str
+    description: str
+    weeks: list[PlanWeekModel] = Field(min_length=1)
+
+
+class PlansFileModel(BaseModel):
+    version: int = 2
+    updated_at: str
+    default: str
+    plans: list[StudyPlanModel] = Field(min_length=1)
+
+
 def parse_front_matter(text: str) -> tuple[dict[str, Any], str]:
     if not text.startswith("---"):
         raise ValueError("missing YAML front matter")
@@ -202,6 +279,116 @@ def validate() -> int:
                     errors.append(f"{path}: unknown linked_unit {linked}")
             frontier_count += 1
 
+    resource_ids: set[str] = set()
+    resource_path = CONTENT_DIR / "resources.yaml"
+    if not resource_path.exists():
+        errors.append(f"missing resource registry: {resource_path}")
+    else:
+        try:
+            raw_resources = yaml.safe_load(resource_path.read_text(encoding="utf-8")) or {}
+            resources = raw_resources.get("resources") or []
+            if not isinstance(resources, list) or not resources:
+                errors.append(f"{resource_path}: resources must be a non-empty list")
+            for item in resources:
+                try:
+                    resource = ResourceModel.model_validate(item)
+                except ValidationError as exc:
+                    errors.append(f"{resource_path}: {exc}")
+                    continue
+                if resource.id in resource_ids:
+                    errors.append(f"{resource_path}: duplicated resource id {resource.id}")
+                resource_ids.add(resource.id)
+        except yaml.YAMLError as exc:
+            errors.append(f"{resource_path}: {exc}")
+
+    module_ids: set[str] = set()
+    stage_ids: set[str] = set()
+    mapped_units: dict[str, int] = {}
+    module_count = 0
+    stage_count = 0
+    curriculum_path = CONTENT_DIR / "curriculum.yaml"
+    if not curriculum_path.exists():
+        errors.append(f"missing curriculum map: {curriculum_path}")
+    else:
+        try:
+            curriculum = CurriculumModel.model_validate(
+                yaml.safe_load(curriculum_path.read_text(encoding="utf-8")) or {}
+            )
+            stage_count = len(curriculum.stages)
+            for stage in curriculum.stages:
+                if stage.id in stage_ids:
+                    errors.append(f"{curriculum_path}: duplicated stage id {stage.id}")
+                stage_ids.add(stage.id)
+                for module in stage.modules:
+                    module_count += 1
+                    if module.id in module_ids:
+                        errors.append(f"{curriculum_path}: duplicated module id {module.id}")
+                    module_ids.add(module.id)
+                    if not module.unit_ids and not module.resource_ids:
+                        errors.append(
+                            f"{curriculum_path}: module {module.id} has neither units nor resources"
+                        )
+                    for uid in module.unit_ids:
+                        if uid not in units:
+                            errors.append(
+                                f"{curriculum_path}: module {module.id} references unknown unit {uid}"
+                            )
+                        mapped_units[uid] = mapped_units.get(uid, 0) + 1
+                    for rid in module.resource_ids:
+                        if resource_ids and rid not in resource_ids:
+                            errors.append(
+                                f"{curriculum_path}: module {module.id} references unknown resource {rid}"
+                            )
+        except (yaml.YAMLError, ValidationError) as exc:
+            errors.append(f"{curriculum_path}: {exc}")
+
+    if units:
+        for uid in sorted(set(units) - set(mapped_units)):
+            errors.append(f"{curriculum_path}: unit {uid} is not mapped to any curriculum module")
+        for uid, count in mapped_units.items():
+            if uid in units and count > 1:
+                errors.append(f"{curriculum_path}: unit {uid} is mapped {count} times")
+
+    plan_count = 0
+    plan_path = CONTENT_DIR / "plan.yaml"
+    if not plan_path.exists():
+        errors.append(f"missing study plan: {plan_path}")
+    else:
+        try:
+            plans_file = PlansFileModel.model_validate(
+                yaml.safe_load(plan_path.read_text(encoding="utf-8")) or {}
+            )
+            plan_ids = {plan.id for plan in plans_file.plans}
+            if plans_file.default not in plan_ids:
+                errors.append(f"{plan_path}: default plan {plans_file.default} not found")
+            if len(plan_ids) != len(plans_file.plans):
+                errors.append(f"{plan_path}: duplicated plan id")
+            plan_count = len(plans_file.plans)
+            for plan in plans_file.plans:
+                week_numbers = [week.week for week in plan.weeks]
+                if week_numbers != list(range(1, len(plan.weeks) + 1)):
+                    errors.append(f"{plan_path}: plan {plan.id} weeks must be sequential from 1")
+                for week in plan.weeks:
+                    if week.stage_id not in stage_ids:
+                        errors.append(
+                            f"{plan_path}: plan {plan.id} week {week.week} "
+                            f"references unknown stage {week.stage_id}"
+                        )
+                    for uid in week.unit_ids:
+                        if uid not in units:
+                            errors.append(
+                                f"{plan_path}: plan {plan.id} week {week.week} "
+                                f"references unknown unit {uid}"
+                            )
+                    for rid in week.resource_ids:
+                        if resource_ids and rid not in resource_ids:
+                            errors.append(
+                                f"{plan_path}: plan {plan.id} week {week.week} "
+                                f"references unknown resource {rid}"
+                            )
+        except (yaml.YAMLError, ValidationError) as exc:
+            errors.append(f"{plan_path}: {exc}")
+
     if errors:
         print(f"❌ content validation failed ({len(errors)} errors)")
         for err in errors:
@@ -210,7 +397,9 @@ def validate() -> int:
 
     print(
         "✅ content validation passed: "
-        f"{len(units)} units, {len(seen_qids)} questions, {frontier_count} frontier items"
+        f"{len(units)} units, {len(seen_qids)} questions, {frontier_count} frontier items, "
+        f"{stage_count} stages, {module_count} modules, "
+        f"{len(resource_ids)} resources, {plan_count} plans"
     )
     return 0
 

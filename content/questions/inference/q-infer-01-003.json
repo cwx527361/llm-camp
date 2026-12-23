@@ -1,0 +1,29 @@
+{
+  "id": "q-infer-01-003",
+  "unit_id": "infer-01-kv-sampling",
+  "type": "oral",
+  "stem_md": "请讲清 prefill/decode、KV Cache 的计算与优化，以及 temperature/top-k/top-p 和评测随机性。",
+  "key_points": [
+    "prefill 并行处理 prompt（多为 compute-bound，影响 TTFT），decode 逐 token 生成（多为 memory-bound，影响 TPOT）",
+    "KV Cache 大小 = 2·B·S·L·h_kv·d_h·bytes；GQA/MQA/MLA 通过减少或压缩 KV 头/latent 降低缓存",
+    "温度缩放 logits 控制分布尖锐度；top-k 截断到固定候选数，top-p 保留累计概率达到阈值的最小集合",
+    "评测需固定 greedy 或报告多次采样与 pass@k；decode 优化包括 PagedAttention、连续批处理、量化与投机解码"
+  ],
+  "follow_ups": [
+    {
+      "question": "为什么训练阶段通常不使用 KV Cache？",
+      "hit_points": ["整段序列并行计算", "缓存完整 K/V 会显著增加显存", "推理自回归逐步生成才需要复用历史 K/V"]
+    },
+    {
+      "question": "为什么推理阶段经常是显存带宽受限？",
+      "hit_points": ["每生成一 token 要读取权重与 KV Cache", "单 token 计算并行度低、算术强度低", "因此量化/批处理/投机解码有效"]
+    }
+  ],
+  "explanation_md": "按两阶段性能→缓存公式与架构→采样→评测与优化框架回答，尽量给出数字例子。",
+  "difficulty": 4,
+  "bloom": "analyze",
+  "tags": ["inference", "kv-cache", "sampling", "oral"],
+  "source": {"kind": "adapted", "url": "https://arxiv.org/abs/2309.06180", "license": "arXiv"},
+  "status": "verified",
+  "version": 1
+}

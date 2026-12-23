@@ -1,0 +1,15 @@
+{
+  "id": "q-token-01-001",
+  "unit_id": "token-01-tokenizer",
+  "type": "single",
+  "stem_md": "在固定隐藏维度 d 下，把词表大小 V 从 32000 扩大到 64000，最先直接带来什么变化？",
+  "options": ["attention 头数翻倍", "token embedding 参数量约翻倍", "层数自动减半", "模型不再需要位置编码"],
+  "answer": "B",
+  "explanation_md": "输入 embedding 矩阵形状是 V×d，V 翻倍则参数约翻倍；序列长度与注意力成本还需看分词压缩率。",
+  "difficulty": 2,
+  "bloom": "apply",
+  "tags": ["tokenizer", "vocab", "embedding"],
+  "source": {"kind": "adapted", "url": "https://huggingface.co/docs/tokenizers/index", "license": "Apache-2.0"},
+  "status": "verified",
+  "version": 1
+}

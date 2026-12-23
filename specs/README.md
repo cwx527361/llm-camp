@@ -12,6 +12,7 @@
 | 008 | frontier-radar | Draft | M4 |
 | 009 | craft-release | 待写 | M5 |
 | 010 | ai-companion（单元内 AI 陪学） | Draft | M3 |
+| 011 | curriculum-redesign（从 Transformer 到 LLM 训练路线） | Draft | M1/M2 |
 
 约定：
 - 每个特性目录：`spec.md`（做什么/为什么 + 验收标准）、`plan.md`（怎么做）、`tasks.md`。

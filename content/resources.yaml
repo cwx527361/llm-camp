@@ -1,0 +1,245 @@
+version: 1
+updated_at: "2026-12-23"
+resources:
+  - id: transformers-run
+    title: "Transformers 库快速入门（中文）"
+    url: "https://transformers.run/"
+    kind: 教程
+    language: zh-CN
+    license: Apache-2.0
+    why: "先学会用 Hugging Face Transformers 跑通编码器/解码器，再回头理解内部结构。"
+    tags: [transformers, attention, pipeline]
+
+  - id: hf-llm-course-zh
+    title: "Hugging Face LLM 课程（中文）"
+    url: "https://huggingface.co/learn/llm-course/zh-CN/chapter1/1"
+    kind: 课程
+    language: zh-CN
+    license: 见原站
+    why: "系统补齐 Transformer、数据集、微调与部署的官方实践路径。"
+    tags: [llm, transformers, fine-tuning]
+
+  - id: pytorch-tutorials
+    title: "PyTorch 官方教程"
+    url: "https://pytorch.org/tutorials/"
+    kind: 文档
+    language: en
+    license: BSD-3-Clause
+    why: "掌握张量、自动求导、Dataset/DataLoader 与最小训练循环。"
+    tags: [pytorch, autograd, training]
+
+  - id: zero-to-hero
+    title: "Karpathy · Neural Networks: Zero to Hero"
+    url: "https://karpathy.ai/zero-to-hero.html"
+    kind: 视频
+    language: en
+    license: 见原站
+    why: "从手写反向传播到 GPT，用代码建立语言模型直觉。"
+    tags: [pytorch, language-model, from-scratch]
+
+  - id: tokenizers-docs
+    title: "Hugging Face Tokenizers 文档"
+    url: "https://huggingface.co/docs/tokenizers/index"
+    kind: 文档
+    language: en
+    license: Apache-2.0
+    why: "理解 BPE、特殊 token、词表训练与编解码。"
+    tags: [tokenizer, bpe, tokenizers]
+
+  - id: minimind-repo
+    title: "MiniMind 主仓：从零训练小 LLM"
+    url: "https://github.com/jingyaogong/minimind"
+    kind: 代码
+    language: zh-CN
+    license: Apache-2.0
+    why: "贯穿全路线的实践主线：模型结构、预训练、SFT、LoRA、DPO、GRPO 与推理脚本。"
+    tags: [minimind, pretrain, sft, lora, dpo, grpo]
+
+  - id: minimind-wiki
+    title: "MiniMind Wiki：从原理出发的 LLM 实验课"
+    url: "https://www.minimind.wiki/"
+    kind: 课程
+    language: zh-CN
+    license: 见原站
+    why: "用教学模块、CPU 实验与 quiz 解释现代 LLM 组件为什么这样设计。"
+    tags: [minimind, rmsnorm, rope, attention, quiz]
+
+  - id: minimind-notes
+    title: "minimind-notes：实验与课程源码"
+    url: "https://github.com/joyehuang/minimind-notes"
+    kind: 代码
+    language: zh-CN
+    license: 见原站
+    why: "对照 minimind.wiki 的源代码跑实验，记录可复现结果。"
+    tags: [minimind, labs, experiments]
+
+  - id: transformer-explainer
+    title: "Transformer Explainer（交互可视化）"
+    url: "https://poloclub.github.io/transformer-explainer/"
+    kind: 可视化
+    language: en
+    license: 见原站
+    why: "直观观察注意力权重、token 与层如何共同工作。"
+    tags: [transformer, visualization, attention]
+
+  - id: illustrated-transformer
+    title: "The Illustrated Transformer"
+    url: "https://jalammar.github.io/illustrated-transformer/"
+    kind: 文章
+    language: en
+    license: 见原站
+    why: "用图解理解 Q/K/V、多头注意力与位置编码。"
+    tags: [transformer, attention, multi-head]
+
+  - id: annotated-transformer
+    title: "The Annotated Transformer"
+    url: "https://nlp.seas.harvard.edu/annotated-transformer/"
+    kind: 代码讲解
+    language: en
+    license: 见原站
+    why: "逐段阅读论文代码，补齐 encoder-decoder 与训练细节。"
+    tags: [transformer, pytorch, from-scratch]
+
+  - id: attention-is-all-you-need
+    title: "Attention Is All You Need"
+    url: "https://arxiv.org/abs/1706.03762"
+    kind: 论文
+    language: en
+    license: arXiv
+    why: "Transformer 原始论文；用于核对缩放点积注意力和论文术语。"
+    tags: [transformer, attention, paper]
+
+  - id: rmsnorm-paper
+    title: "Root Mean Square Layer Normalization"
+    url: "https://arxiv.org/abs/1910.07467"
+    kind: 论文
+    language: en
+    license: arXiv
+    why: "RMSNorm 的原始论文，理解“去掉均值中心化”的动机与实验。"
+    tags: [normalization, rmsnorm, paper]
+
+  - id: rope-paper
+    title: "RoFormer: Rotary Position Embedding"
+    url: "https://arxiv.org/abs/2104.09864"
+    kind: 论文
+    language: en
+    license: arXiv
+    why: "RoPE 的原始论文：旋转矩阵、相对位置性质与长上下文扩展的基础。"
+    tags: [position, rope, paper]
+
+  - id: gqa-paper
+    title: "GQA: Training Generalized Multi-Query Transformer Models"
+    url: "https://arxiv.org/abs/2305.13245"
+    kind: 论文
+    language: en
+    license: arXiv
+    why: "理解分组查询注意力如何用更少 KV 头降低推理显存。"
+    tags: [gqa, attention, kv-cache]
+
+  - id: flash-attention
+    title: "FlashAttention: Fast and Memory-Efficient Exact Attention"
+    url: "https://arxiv.org/abs/2205.14135"
+    kind: 论文
+    language: en
+    license: arXiv
+    why: "理解注意力瓶颈、tiling 与 online softmax，而不是只背“更快”。"
+    tags: [attention, flash-attention, gpu]
+
+  - id: deepseek-v2-mla
+    title: "DeepSeek-V2 Technical Report（MLA / MoE）"
+    url: "https://arxiv.org/abs/2405.04434"
+    kind: 论文
+    language: en
+    license: arXiv
+    why: "现代架构案例：MLA 如何压缩 KV Cache，MoE 如何解耦参数量与计算量。"
+    tags: [mla, moe, deepseek]
+
+  - id: deepseek-v3
+    title: "DeepSeek-V3 Technical Report"
+    url: "https://arxiv.org/abs/2412.19437"
+    kind: 论文
+    language: en
+    license: arXiv
+    why: "2026 前沿架构与工程实践的核心参考：MoE、MLA、FP8、长上下文与训练系统。"
+    tags: [moe, mla, frontier, training]
+
+  - id: deepseek-r1
+    title: "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via RL"
+    url: "https://arxiv.org/abs/2501.12948"
+    kind: 论文
+    language: en
+    license: arXiv
+    why: "理解推理模型、RLVR 与 GRPO 在真实训练管线中的角色。"
+    tags: [rlvr, grpo, reasoning]
+
+  - id: nanogpt
+    title: "Karpathy · nanoGPT"
+    url: "https://github.com/karpathy/nanoGPT"
+    kind: 代码
+    language: en
+    license: MIT
+    why: "一个干净、可读的 GPT 训练/微调实现，适合与 MiniMind 对照。"
+    tags: [gpt, pretrain, pytorch, code]
+
+  - id: scaling-laws
+    title: "Scaling Laws for Neural Language Models"
+    url: "https://arxiv.org/abs/2001.08361"
+    kind: 论文
+    language: en
+    license: arXiv
+    why: "理解参数量、数据量、计算量与 loss 的关系，建立训练决策框架。"
+    tags: [scaling-law, pretraining, paper]
+
+  - id: lora-paper
+    title: "LoRA: Low-Rank Adaptation of Large Language Models"
+    url: "https://arxiv.org/abs/2106.09685"
+    kind: 论文
+    language: en
+    license: arXiv
+    why: "低秩适配的原始论文，理解为什么训练少量参数也能有效微调。"
+    tags: [lora, fine-tuning, peft]
+
+  - id: qlora-paper
+    title: "QLoRA: Efficient Finetuning of Quantized LLMs"
+    url: "https://arxiv.org/abs/2305.14314"
+    kind: 论文
+    language: en
+    license: arXiv
+    why: "4-bit 量化 + LoRA 的组合思路，理解显存节省的来源。"
+    tags: [qlora, quantization, fine-tuning]
+
+  - id: dpo-paper
+    title: "Direct Preference Optimization"
+    url: "https://arxiv.org/abs/2305.18290"
+    kind: 论文
+    language: en
+    license: arXiv
+    why: "DPO 的原始论文，理解如何绕过显式奖励模型直接优化偏好。"
+    tags: [dpo, alignment, paper]
+
+  - id: deepseekmath-grpo
+    title: "DeepSeekMath（GRPO）"
+    url: "https://arxiv.org/abs/2402.03300"
+    kind: 论文
+    language: en
+    license: arXiv
+    why: "GRPO 的原始出处：用组内相对优势替代 critic。"
+    tags: [grpo, rl, math]
+
+  - id: vllm-paged-attention
+    title: "Efficient Memory Management for LLM Serving with PagedAttention"
+    url: "https://arxiv.org/abs/2309.06180"
+    kind: 论文
+    language: en
+    license: arXiv
+    why: "理解 vLLM 的分页 KV Cache 与推理服务显存管理。"
+    tags: [inference, kv-cache, paged-attention]
+
+  - id: vllm-docs
+    title: "vLLM 官方文档"
+    url: "https://docs.vllm.ai/"
+    kind: 文档
+    language: en
+    license: Apache-2.0
+    why: "了解连续批处理、OpenAI 兼容服务与部署参数。"
+    tags: [inference, serving, vllm]

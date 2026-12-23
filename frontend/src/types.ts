@@ -427,6 +427,112 @@ export interface StudyPlanResult {
   snapshot: Record<string, unknown>
 }
 
+export interface ResourceBase {
+  id: string
+  title: string
+  url: string
+  kind: string
+  language: string
+  license: string
+  why: string
+  tags: string[]
+}
+
+export interface CurriculumResource extends ResourceBase {
+  stages: { id: string; title: string }[]
+  modules: { id: string; title: string }[]
+}
+
+export interface CurriculumPractice {
+  title: string
+  source: string
+  steps: string[]
+  acceptance: string
+}
+
+export interface CurriculumProgress {
+  total_units: number
+  completed_units: number
+  percent: number
+  state: 'not_started' | 'in_progress' | 'done' | string
+}
+
+export interface CurriculumModule {
+  id: string
+  kind: 'core' | 'practice' | 'capstone' | string
+  title: string
+  summary: string
+  est_minutes: number
+  unit_ids: string[]
+  resource_ids: string[]
+  outcomes: string[]
+  practice: CurriculumPractice
+  units: UnitSummary[]
+  resources: ResourceBase[]
+  progress: CurriculumProgress
+  learning_mode: 'deep-unit' | 'resource-practice' | string
+}
+
+export interface CurriculumStage {
+  id: string
+  order: number
+  icon: string
+  title: string
+  short_title: string
+  goal: string
+  outcomes: string[]
+  est_weeks: number
+  modules: CurriculumModule[]
+  progress: CurriculumProgress
+}
+
+export interface PlanWeek {
+  week: number
+  stage_id: string
+  title: string
+  focus: string
+  unit_ids: string[]
+  resource_ids: string[]
+  practice: string
+  checkpoint: string
+  stage: {
+    id: string
+    title: string
+    short_title: string
+    icon: string
+    order: number
+  } | null
+  units: UnitSummary[]
+  resources: ResourceBase[]
+}
+
+export interface CurriculumPlan {
+  id: string
+  title: string
+  description: string
+  weeks: PlanWeek[]
+}
+
+export interface CurriculumData {
+  version: number
+  updated_at: string
+  title: string
+  subtitle: string
+  estimated_weeks: number
+  how_to_use: string[]
+  stages: CurriculumStage[]
+  resources: CurriculumResource[]
+  plans: CurriculumPlan[]
+  default_plan: string | null
+  totals: {
+    units: number
+    completed_units: number
+    stages: number
+    modules: number
+    resources: number
+  }
+}
+
 export const TRACK_LABELS: Record<string, string> = {
   tool: '工具线 · Transformers 实战',
   principle: '原理线 · 现代 LLM 组件',

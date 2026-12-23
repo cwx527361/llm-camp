@@ -137,7 +137,7 @@ def test_rag_reindex_and_chat_stream_with_citations(client, monkeypatch):
 
     monkeypatch.setattr(llm, "stream_chat", should_not_be_called)
     no_hit = client.post(
-        "/api/tutor/chat", json={"message": "zzzzqqq 无意义的量子色动力学"}
+        "/api/tutor/chat", json={"message": "zzzzqqq quuxnorak"}
     )
     assert no_hit.status_code == 200
     assert "内容库中没有找到依据" in no_hit.text

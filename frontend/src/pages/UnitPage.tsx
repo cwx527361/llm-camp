@@ -106,7 +106,7 @@ export function UnitPage() {
           无法加载单元：{error instanceof Error ? error.message : '未知错误'}
         </div>
         <Link to="/roadmap" className="text-sky-600 underline">
-          ← 返回学习地图
+          ← 返回学习路线
         </Link>
       </div>
     )
@@ -121,7 +121,7 @@ export function UnitPage() {
     <div className="mx-auto max-w-7xl space-y-5 p-6 lg:p-8">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <Link to="/roadmap" className="text-slate-500 hover:text-sky-600">
-          ← 学习地图
+          ← 学习路线
         </Link>
         <a
           href="#ai-companion"
@@ -157,7 +157,7 @@ export function UnitPage() {
 
         {unit.state === 'locked' && (
           <div className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">
-            这个单元还有前置单元未完成，当前可以预览，但建议先按学习地图顺序学习。
+            这个单元还有前置单元未完成，当前可以预览，但建议先按学习路线顺序学习。
           </div>
         )}
 

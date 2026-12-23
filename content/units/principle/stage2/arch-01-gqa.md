@@ -3,7 +3,7 @@ id: arch-01-gqa
 slug: arch-01-gqa
 track: principle
 stage: 2
-order: 1
+order: 2
 title: "GQA：用更少的 KV 头换更大的吞吐"
 summary: "MHA / MQA / GQA / MLA 的取舍：KV Cache 如何成为推理瓶颈。"
 objectives:

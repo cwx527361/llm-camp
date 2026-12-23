@@ -1,0 +1,20 @@
+{
+  "id": "q-rope-01-002",
+  "unit_id": "pos-01-rope",
+  "type": "multi",
+  "stem_md": "关于 RoPE 的频率与长上下文扩展，下列说法正确的有哪些？",
+  "options": [
+    "维度频率 θ_i = base^(-2i/d)，不同维度对的旋转速度不同",
+    "增大 base 会整体拉长旋转波长，缓解长距离位置的频率混叠",
+    "旋转是正交变换，因此 q_m 与 k_n 的内积只依赖相对位置差",
+    "只要模型在 2K 长度训练，就能无需任何处理直接可靠外推到 1M"
+  ],
+  "answer": ["A", "B", "C"],
+  "explanation_md": "RoPE 的正交旋转带来相对位置性质；增大 base 可拉伸波长，但外推仍受训练长度影响，需要插值/续训或 YaRN 等手段。",
+  "difficulty": 3,
+  "bloom": "apply",
+  "tags": ["position", "rope", "long-context"],
+  "source": {"kind": "adapted", "url": "https://arxiv.org/abs/2104.09864", "license": "arXiv"},
+  "status": "verified",
+  "version": 1
+}

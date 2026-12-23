@@ -1,0 +1,15 @@
+{
+  "id": "q-mha-01-001",
+  "unit_id": "attn-02-multihead",
+  "type": "single",
+  "stem_md": "总维度 D=512、头数 H=8 的多头注意力中，每个头的维度 d_h 是多少？",
+  "options": ["8", "64", "128", "512"],
+  "answer": "B",
+  "explanation_md": "d_h = D / H = 512 / 8 = 64；每个头在 64 维子空间内计算缩放点积注意力。",
+  "difficulty": 1,
+  "bloom": "apply",
+  "tags": ["attention", "multi-head"],
+  "source": {"kind": "adapted", "url": "https://jalammar.github.io/illustrated-transformer/", "license": "见原站"},
+  "status": "verified",
+  "version": 1
+}

@@ -3,7 +3,7 @@ id: attn-01-softmax
 slug: attention-01-softmax
 track: tool
 stage: 1
-order: 1
+order: 2
 title: "Softmax 与注意力分数"
 summary: "从 logits 到概率分布：温度、数值稳定性和注意力权重的来源。"
 objectives:

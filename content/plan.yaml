@@ -1,14 +1,173 @@
-plan: "10-week"
-weeks:
-  - week: 1
-    title: "直觉建立"
-    units: [attn-01-softmax]
-    target_questions: 20
-  - week: 2
-    title: "手写核心组件"
-    units: [norm-01-rmsnorm]
-    target_questions: 30
-  - week: 3
-    title: "现代架构组件"
-    units: [arch-01-gqa]
-    target_questions: 30
+version: 2
+updated_at: "2026-12-23"
+default: "10-week"
+plans:
+  - id: "10-week"
+    title: "10 周系统路线"
+    description: "每周约 5–7 小时：先建立直觉，再对照 MiniMind 源码做实践，最后用题目与口述验收。"
+    weeks:
+      - week: 1
+        stage_id: foundation
+        title: "PyTorch 最小循环 + Tokenizer"
+        focus: "把张量、反向传播和文本表示跑通，为后续所有实验打底。"
+        unit_ids: [token-01-tokenizer]
+        resource_ids: [pytorch-tutorials, tokenizers-docs, minimind-repo]
+        practice: "完成 PyTorch toy 训练循环；跑通 MiniMind tokenizer 编码/解码。"
+        checkpoint: "能解释 BPE 压缩率与 embedding 参数量的关系。"
+
+      - week: 2
+        stage_id: foundation
+        title: "Softmax 与多头注意力"
+        focus: "从 logits 到概率再到 QKV 与因果掩码。"
+        unit_ids: [attn-01-softmax, attn-02-multihead]
+        resource_ids: [transformers-run, transformer-explainer, attention-is-all-you-need, illustrated-transformer]
+        practice: "通过 code-softmax 与 code-attention；在注意力热力图里验证 mask。"
+        checkpoint: "白纸写出 scaled dot-product attention 与多头注意力 shape 变换。"
+
+      - week: 3
+        stage_id: modern-llm
+        title: "RMSNorm 与 RoPE"
+        focus: "理解现代 LLM 的归一化与位置编码两件基础设施。"
+        unit_ids: [norm-01-rmsnorm, pos-01-rope]
+        resource_ids: [rmsnorm-paper, rope-paper, minimind-wiki]
+        practice: "通过 code-rmsnorm；对照 MiniMind 找到 RMSNorm 与 RoPE 的频率缓存。"
+        checkpoint: "手推 RoPE 旋转公式，解释它为什么只作用于 Q/K。"
+
+      - week: 4
+        stage_id: modern-llm
+        title: "GQA 与 Transformer Block"
+        focus: "把 KV Cache 取舍和完整 Decoder Block 组装起来。"
+        unit_ids: [arch-01-gqa]
+        resource_ids: [gqa-paper, deepseek-v2-mla, flash-attention, minimind-repo, annotated-transformer]
+        practice: "完成 KV Cache 计算器任务；画出 MiniMind 的 Pre-RMSNorm Block 数据流。"
+        checkpoint: "对比 MHA/GQA/MQA/MLA 的显存与质量取舍，并解释 SwiGLU FFN。"
+
+      - week: 5
+        stage_id: pretrain
+        title: "语言建模目标与数据"
+        focus: "从 next-token 预测推导交叉熵与困惑度，读懂训练数据与标签移位。"
+        unit_ids: [train-01-pretrain]
+        resource_ids: [scaling-laws, minimind-wiki, transformers-run]
+        practice: "手算一个短序列的 loss；在 MiniMind train_pretrain.py 中找到输入/标签构造。"
+        checkpoint: "解释 loss、perplexity 与词表大小的关系。"
+
+      - week: 6
+        stage_id: pretrain
+        title: "MiniMind 预训练实战"
+        focus: "把优化器、学习率、日志与采样接进真实训练。"
+        unit_ids: []
+        resource_ids: [minimind-repo, minimind-notes, nanogpt]
+        practice: "用 tiny 预设跑若干百步 pretrain，保存 config、metrics 与一次采样。"
+        checkpoint: "提交一份包含 loss 曲线与采样文本的训练记录。"
+
+      - week: 7
+        stage_id: posttrain
+        title: "SFT 与 LoRA"
+        focus: "掌握指令数据模板、assistant-only loss mask 与低秩适配。"
+        unit_ids: [train-02-sft-lora]
+        resource_ids: [lora-paper, qlora-paper, minimind-repo]
+        practice: "检查 MiniMind SFT 数据的 mask；跑一小段 full SFT 或 LoRA。"
+        checkpoint: "解释 mask 放错的后果，并计算 LoRA 可训练参数比例。"
+
+      - week: 8
+        stage_id: posttrain
+        title: "DPO、GRPO 与后训练复盘"
+        focus: "从偏好对齐到可验证奖励强化学习，完成 MiniMind 后训练证据链。"
+        unit_ids: [train-03-dpo-grpo]
+        resource_ids: [dpo-paper, deepseekmath-grpo, deepseek-r1, minimind-repo]
+        practice: "对照 DPO/GRPO 脚本；完成一次 Pretrain → SFT 前后采样对比复盘。"
+        checkpoint: "表格对比 DPO 与 GRPO 的数据、奖励与损失，并给出一个改进假设。"
+
+      - week: 9
+        stage_id: inference
+        title: "自回归推理、KV Cache 与采样"
+        focus: "把训练好的模型真正生成起来，理解显存与采样参数。"
+        unit_ids: [infer-01-kv-sampling]
+        resource_ids: [gqa-paper, vllm-paged-attention, minimind-repo, flash-attention]
+        practice: "完成 KV Cache 与采样策略实验室；运行 MiniMind eval_llm.py 观察输出。"
+        checkpoint: "能计算给定配置的 KV Cache，并解释 prefill/decode 与 top-k/top-p。"
+
+      - week: 10
+        stage_id: frontier
+        title: "前沿架构、Agent 与模拟面试"
+        focus: "把基础映射到 MLA/MoE/RLVR 与 Agent 系统，并用模拟面试收口。"
+        unit_ids: []
+        resource_ids: [deepseek-v3, deepseek-r1, deepseek-v2-mla, vllm-docs, minimind-notes]
+        practice: "完成架构演进图、AI 助教小型评估，并做一次 3 分钟项目陈述 + 追问。"
+        checkpoint: "产出一页项目复盘与一份面试问题清单。"
+
+  - id: "8-week"
+    title: "8 周压缩路线"
+    description: "适合已有 PyTorch 基础的学习者：合并基础周与工程周，保留 Pretrain、SFT 与推理实践。"
+    weeks:
+      - week: 1
+        stage_id: foundation
+        title: "PyTorch + Tokenizer + Softmax"
+        focus: "快速补齐训练循环、分词与注意力数值基础。"
+        unit_ids: [token-01-tokenizer, attn-01-softmax]
+        resource_ids: [pytorch-tutorials, tokenizers-docs, transformers-run]
+        practice: "跑一个 toy 训练循环；完成 softmax 与分词实验。"
+        checkpoint: "能解释 softmax 数值稳定与 BPE 压缩率。"
+
+      - week: 2
+        stage_id: foundation
+        title: "多头注意力与归一化"
+        focus: "把 QKV 多头、mask 与 RMSNorm 放到同一个 Block 视角下。"
+        unit_ids: [attn-02-multihead, norm-01-rmsnorm]
+        resource_ids: [illustrated-transformer, attention-is-all-you-need, rmsnorm-paper]
+        practice: "通过 code-attention 与 code-rmsnorm，手画 Block shapes。"
+        checkpoint: "能推导多头注意力与 RMSNorm 公式。"
+
+      - week: 3
+        stage_id: modern-llm
+        title: "RoPE、GQA 与完整 Block"
+        focus: "掌握现代 LLM 架构三大组件并连接 MiniMind 源码。"
+        unit_ids: [pos-01-rope, arch-01-gqa]
+        resource_ids: [rope-paper, gqa-paper, minimind-repo, minimind-wiki]
+        practice: "完成 RoPE / KV Cache 实验；对照 MiniMind model_minimind.py。"
+        checkpoint: "画出 Pre-RMSNorm → Attention → residual → FFN 数据流。"
+
+      - week: 4
+        stage_id: pretrain
+        title: "语言建模目标与预训练实践"
+        focus: "从损失函数直接进入 MiniMind 预训练循环。"
+        unit_ids: [train-01-pretrain]
+        resource_ids: [minimind-repo, minimind-notes, scaling-laws]
+        practice: "手算 next-token loss；跑通 tiny pretrain 若干步并记录日志。"
+        checkpoint: "提交配置、loss 曲线和一次生成样例。"
+
+      - week: 5
+        stage_id: posttrain
+        title: "SFT 与 LoRA"
+        focus: "完成指令微调数据格式化与 LoRA 显存优化。"
+        unit_ids: [train-02-sft-lora]
+        resource_ids: [lora-paper, qlora-paper, minimind-repo]
+        practice: "检查 mask；跑一小段 SFT 或 LoRA 并对比回答。"
+        checkpoint: "解释 full SFT 与 LoRA 的取舍。"
+
+      - week: 6
+        stage_id: posttrain
+        title: "DPO / GRPO 与后训练复盘"
+        focus: "理解偏好与可验证奖励两条对齐路径。"
+        unit_ids: [train-03-dpo-grpo]
+        resource_ids: [dpo-paper, deepseekmath-grpo, deepseek-r1]
+        practice: "对照 MiniMind DPO/GRPO 脚本；写一页后训练复盘。"
+        checkpoint: "能讲清 DPO 与 GRPO 的差异与适用条件。"
+
+      - week: 7
+        stage_id: inference
+        title: "推理、KV Cache 与部署评测"
+        focus: "会运行、会算显存、会做最小评测。"
+        unit_ids: [infer-01-kv-sampling]
+        resource_ids: [vllm-paged-attention, vllm-docs, minimind-repo, hf-llm-course-zh]
+        practice: "运行 eval_llm.py；做 20 题小评测；了解 vLLM/PagedAttention。"
+        checkpoint: "能说明 prefill/decode、KV Cache 与采样参数。"
+
+      - week: 8
+        stage_id: frontier
+        title: "前沿架构 + Agent 评估 + 模拟面试"
+        focus: "把全路线串成项目故事并补足前沿视野。"
+        unit_ids: []
+        resource_ids: [deepseek-v3, deepseek-v2-mla, deepseek-r1, minimind-notes]
+        practice: "架构演进图；评估 AI 助教；3 分钟项目陈述 + 三轮追问。"
+        checkpoint: "提交项目复盘、评估报告与模拟面试记录。"

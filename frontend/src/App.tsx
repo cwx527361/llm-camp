@@ -6,6 +6,7 @@ import { ExperimentsPage } from './pages/ExperimentsPage'
 import { LabDetailPage } from './pages/LabDetailPage'
 import { LabsPage } from './pages/LabsPage'
 import { MistakesPage } from './pages/MistakesPage'
+import { ResourcesPage } from './pages/ResourcesPage'
 import { ReviewPage } from './pages/ReviewPage'
 import { RoadmapPage } from './pages/RoadmapPage'
 import { SettingsPage } from './pages/SettingsPage'
@@ -17,7 +18,8 @@ type NavItem = { to: string; label: string; end?: boolean }
 
 const NAV: NavItem[] = [
   { to: '/', label: '仪表盘', end: true },
-  { to: '/roadmap', label: '学习地图' },
+  { to: '/roadmap', label: '学习路线' },
+  { to: '/resources', label: '资源库' },
   { to: '/units', label: '单元' },
   { to: '/review', label: '复习' },
   { to: '/mistakes', label: '错题本' },
@@ -109,6 +111,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/roadmap" element={<RoadmapPage />} />
+          <Route path="/resources" element={<ResourcesPage />} />
           <Route path="/units" element={<UnitsPage />} />
           <Route path="/units/:slug" element={<UnitPage />} />
           <Route path="/review" element={<ReviewPage />} />

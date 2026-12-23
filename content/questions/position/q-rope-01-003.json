@@ -1,0 +1,29 @@
+{
+  "id": "q-rope-01-003",
+  "unit_id": "pos-01-rope",
+  "type": "oral",
+  "stem_md": "请推导 RoPE 为什么能让注意力感知相对位置，并说明长上下文扩展的动机。",
+  "key_points": [
+    "对每个二维 pair 定义旋转矩阵 R(θ)，位置 m 的 Q 和位置 n 的 K 分别旋转 R(mθ)、R(nθ)",
+    "R 是正交矩阵，旋转后内积等价于 q^T R((n-m)θ) k，只依赖相对位移 n-m",
+    "θ_i = base^(-2i/d)，低维高频、高维低频，不同维度提供多尺度相对位置",
+    "base 增大/频率插值/YaRN 可拉长波长，改善长上下文；仍可能需长文本续训"
+  ],
+  "follow_ups": [
+    {
+      "question": "为什么 RoPE 不旋转 V？",
+      "hit_points": ["相对位置只需进入 QK 点积", "V 保留内容语义", "旋转 V 会让输出混入位置旋转"]
+    },
+    {
+      "question": "RoPE 与可学习绝对位置 embedding 对比有什么优缺点？",
+      "hit_points": ["无额外参数", "显式相对位置性质", "长上下文外推仍需调频率", "绝对位置更简单但外推弱"]
+    }
+  ],
+  "explanation_md": "从二维旋转矩阵写起，利用正交性化简内积，再落到频率与长上下文工程策略。",
+  "difficulty": 4,
+  "bloom": "analyze",
+  "tags": ["position", "rope", "oral"],
+  "source": {"kind": "adapted", "url": "https://arxiv.org/abs/2104.09864", "license": "arXiv"},
+  "status": "verified",
+  "version": 1
+}

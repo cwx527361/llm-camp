@@ -1,0 +1,20 @@
+{
+  "id": "q-mha-01-002",
+  "unit_id": "attn-02-multihead",
+  "type": "multi",
+  "stem_md": "关于 Decoder-only 模型中的因果掩码，下列说法正确的有哪些？",
+  "options": [
+    "把未来位置的注意力分数设为 -∞，softmax 后权重为 0",
+    "让位置 i 只能关注位置 j ≤ i",
+    "去掉掩码后模型在训练集 loss 可能更低，但推理时会暴露偷看问题",
+    "因果掩码会减少 Q/K/V 的参数数量"
+  ],
+  "answer": ["A", "B", "C"],
+  "explanation_md": "因果掩码只作用于注意力分数矩阵，不改变线性投影参数；它保证自回归因果性，防止训练时利用未来 token。",
+  "difficulty": 3,
+  "bloom": "understand",
+  "tags": ["attention", "causal-mask", "multi-head"],
+  "source": {"kind": "adapted", "url": "https://nlp.seas.harvard.edu/annotated-transformer/", "license": "见原站"},
+  "status": "verified",
+  "version": 1
+}

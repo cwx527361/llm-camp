@@ -1,0 +1,28 @@
+{
+  "id": "q-token-01-003",
+  "unit_id": "token-01-tokenizer",
+  "type": "oral",
+  "stem_md": "用 60 秒说明：为什么大模型普遍使用子词 tokenizer，而不是纯按词或纯按字符切分？",
+  "key_points": [
+    "按词词表大、易出现 OOV；按字符序列长，注意力和上下文成本高",
+    "BPE 等子词方法用高频合并折中词表大小与序列长度，并能通过字节回退覆盖任意文本",
+    "词表大小会同时影响 embedding 参数量、序列长度与推理成本"
+  ],
+  "follow_ups": [
+    {
+      "question": "词表越大越好吗？",
+      "hit_points": ["序列变短但 embedding/输出层参数增加", "低频 token 更稀疏、学习更慢", "需平衡多语言与代码覆盖"]
+    },
+    {
+      "question": "为什么换 tokenizer 后不能直接复用原模型权重？",
+      "hit_points": ["同一 ID 在不同词表下语义不同", "embedding 行与词表一一对应"]
+    }
+  ],
+  "explanation_md": "回答时先给出按词/按字的两端问题，再讲 BPE 的合并与回退，最后落到参数和成本权衡。",
+  "difficulty": 3,
+  "bloom": "understand",
+  "tags": ["tokenizer", "bpe", "oral"],
+  "source": {"kind": "adapted", "url": "https://huggingface.co/docs/tokenizers/index", "license": "Apache-2.0"},
+  "status": "verified",
+  "version": 1
+}

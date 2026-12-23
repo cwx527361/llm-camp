@@ -43,7 +43,7 @@ def test_wrong_attempt_enters_mistakes_and_review_queue(client):
 
     dashboard = client.get("/api/dashboard").json()
     assert dashboard["today"]["due_reviews"] == 1
-    assert dashboard["today"]["next_unit"]["slug"] == "attention-01-softmax"
+    assert dashboard["today"]["next_unit"]["slug"] == "token-01-tokenizer"
     assert dashboard["accuracy"]["all"] == {"total": 1, "correct": 0, "accuracy": 0.0}
     assert dashboard["weak_tags"]
     assert dashboard["streak_days"] == 1

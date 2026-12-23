@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import type { DashboardData, RoadmapResponse } from './types'
+import type { DashboardData, UnitSummary } from './types'
 
 const dashboard: DashboardData = {
   date: '2026-12-22',
@@ -66,61 +66,117 @@ const dashboard: DashboardData = {
   },
 }
 
-const roadmap: RoadmapResponse = {
-  tracks: [
+const unitBase = {
+  track: 'tool',
+  stage: 1,
+  order: 1,
+  summary: '从 logits 到概率分布',
+  est_minutes: 30,
+  difficulty: 2,
+  exam_relevance: 4,
+  tags: ['attention'],
+  prerequisites: [],
+  objectives: [],
+  progress: { status: 'not_started', completed_at: null, confidence: null, note_md: '' },
+}
+
+const availableUnit: UnitSummary = {
+  ...unitBase,
+  id: 'attn-01-softmax',
+  slug: 'attention-01-softmax',
+  title: 'Softmax 与注意力分数',
+  state: 'available',
+}
+
+const lockedUnit: UnitSummary = {
+  ...unitBase,
+  id: 'arch-01-gqa',
+  slug: 'arch-01-gqa',
+  track: 'principle',
+  stage: 2,
+  title: 'GQA：用更少的 KV 头换更大的吞吐',
+  summary: 'MHA / MQA / GQA / MLA 的取舍',
+  est_minutes: 40,
+  difficulty: 4,
+  exam_relevance: 5,
+  tags: ['gqa'],
+  prerequisites: ['attn-01-softmax'],
+  state: 'locked',
+}
+
+const curriculum = {
+  version: 1,
+  updated_at: '2026-12-23',
+  title: '从 Transformer 到大模型训练',
+  subtitle: '以 MiniMind 为实践主线，从注意力基础走到预训练与对齐。',
+  estimated_weeks: 10,
+  how_to_use: ['按顺序推进，每个模组完成测验与 MiniMind 实践。'],
+  stages: [
     {
-      track: 'tool',
-      total: 1,
-      completed: 0,
-      percent: 0,
-      units: [
+      id: 'foundation',
+      order: 1,
+      icon: '🧱',
+      title: '基础与 Transformer 直觉',
+      short_title: 'Transformer 基础',
+      goal: '建立张量、分词与注意力直觉。',
+      outcomes: ['能推导缩放点积注意力'],
+      est_weeks: 2,
+      progress: { total_units: 2, completed_units: 0, percent: 0, state: 'not_started' },
+      modules: [
         {
-          id: 'attn-01-softmax',
-          slug: 'attention-01-softmax',
-          track: 'tool',
-          stage: 1,
-          order: 1,
-          title: 'Softmax 与注意力分数',
-          summary: '从 logits 到概率分布',
-          est_minutes: 30,
-          difficulty: 2,
-          exam_relevance: 4,
-          tags: ['attention'],
-          prerequisites: [],
-          objectives: [],
-          progress: { status: 'not_started', completed_at: null, confidence: null, note_md: '' },
-          state: 'available',
-        },
-      ],
-    },
-    {
-      track: 'principle',
-      total: 1,
-      completed: 0,
-      percent: 0,
-      units: [
-        {
-          id: 'arch-01-gqa',
-          slug: 'arch-01-gqa',
-          track: 'principle',
-          stage: 2,
-          order: 1,
-          title: 'GQA：用更少的 KV 头换更大的吞吐',
-          summary: 'MHA / MQA / GQA / MLA 的取舍',
-          est_minutes: 40,
-          difficulty: 4,
-          exam_relevance: 5,
-          tags: ['gqa'],
-          prerequisites: ['attn-01-softmax'],
-          objectives: [],
-          progress: { status: 'not_started', completed_at: null, confidence: null, note_md: '' },
-          state: 'locked',
+          id: 'm03-softmax-attention',
+          kind: 'core',
+          title: 'Softmax 与缩放点积注意力',
+          summary: '从 logits 到 QKV 注意力。',
+          est_minutes: 75,
+          unit_ids: ['attn-01-softmax'],
+          resource_ids: [],
+          outcomes: ['能写出注意力公式'],
+          practice: {
+            title: '手写并可视化注意力',
+            source: '本项目实验室',
+            steps: ['完成 code-attention 测试'],
+            acceptance: '全部测试通过',
+          },
+          units: [availableUnit, lockedUnit],
+          resources: [],
+          progress: { total_units: 1, completed_units: 0, percent: 0, state: 'not_started' },
+          learning_mode: 'deep-unit',
         },
       ],
     },
   ],
-  total: 2,
-  completed: 0,
+  resources: [],
+  plans: [
+    {
+      id: '10-week',
+      title: '10 周系统路线',
+      description: '默认学习节奏。',
+      weeks: [
+        {
+          week: 1,
+          stage_id: 'foundation',
+          title: 'PyTorch 最小循环 + Tokenizer',
+          focus: '先把训练循环和分词跑通。',
+          unit_ids: [],
+          resource_ids: [],
+          practice: '跑通 toy 训练循环。',
+          checkpoint: '能解释张量 shape。',
+          stage: {
+            id: 'foundation',
+            title: '基础与 Transformer 直觉',
+            short_title: 'Transformer 基础',
+            icon: '🧱',
+            order: 1,
+          },
+          units: [],
+          resources: [],
+        },
+      ],
+    },
+  ],
+  default_plan: '10-week',
+  totals: { units: 2, completed_units: 0, stages: 1, modules: 1, resources: 0 },
 }
 
 function makeFetchMock() {
@@ -130,7 +186,7 @@ function makeFetchMock() {
       return { ok: true, json: async () => ({ status: 'ok', version: '0.1.0', db: 'ok' }) }
     }
     if (url.includes('/api/dashboard')) return { ok: true, json: async () => dashboard }
-    if (url.includes('/api/roadmap')) return { ok: true, json: async () => roadmap }
+    if (url.includes('/api/curriculum')) return { ok: true, json: async () => curriculum }
     return { ok: true, json: async () => ({ items: [], total: 0 }) }
   })
 }
@@ -156,7 +212,8 @@ describe('App shell', () => {
   it('renders navigation and title', () => {
     renderApp()
     expect(screen.getAllByText('llm-camp').length).toBeGreaterThan(0)
-    expect(screen.getByText('学习地图')).toBeInTheDocument()
+    expect(screen.getByText('学习路线')).toBeInTheDocument()
+    expect(screen.getByText('资源库')).toBeInTheDocument()
     expect(screen.getByText('错题本')).toBeInTheDocument()
     expect(screen.getByText('设置')).toBeInTheDocument()
   })
@@ -174,11 +231,19 @@ describe('App shell', () => {
     expect(screen.getByText('7 天正确率')).toBeInTheDocument()
   })
 
-  it('renders roadmap tracks with locked and available states', async () => {
+  it('renders the redesigned curriculum roadmap with plan, modules and locked states', async () => {
     renderApp('/roadmap')
+    expect(
+      await screen.findByRole('heading', { name: '从 Transformer 到大模型训练' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Softmax 与缩放点积注意力' }),
+    ).toBeInTheDocument()
     expect(await screen.findByText('GQA：用更少的 KV 头换更大的吞吐')).toBeInTheDocument()
     expect(screen.getAllByText('可学习').length).toBeGreaterThan(0)
     expect(screen.getByText('待解锁')).toBeInTheDocument()
     expect(screen.getByText('待解锁').closest('a')).toBeNull()
+    expect(screen.getByRole('button', { name: '10 周系统路线' })).toBeInTheDocument()
+    expect(screen.getByText(/MiniMind 实践：手写并可视化注意力/)).toBeInTheDocument()
   })
 })

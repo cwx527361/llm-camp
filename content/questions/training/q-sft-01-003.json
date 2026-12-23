@@ -1,0 +1,29 @@
+{
+  "id": "q-sft-01-003",
+  "unit_id": "train-02-sft-lora",
+  "type": "oral",
+  "stem_md": "请解释 SFT 的 loss mask，以及 LoRA 的公式、初始化和推理合并方式。",
+  "key_points": [
+    "SFT 在对话模板上做监督学习，只对 assistant 回复和结束符计 loss，user/system/padding 屏蔽为 -100",
+    "LoRA 冻结 W0，只训练低秩增量 ΔW=BA：h=W0x+(α/r)BAx，参数为 r(d_in+d_out)",
+    "B 初始化为 0 保证 ΔW=0，A 随机小值；α、r 控制缩放与容量，通常插入 Q/K/V/O 与 FFN 线性层",
+    "推理时可把 ΔW 合并回 W0，不增加延迟；QLoRA 进一步在量化基座上训练"
+  ],
+  "follow_ups": [
+    {
+      "question": "mask 放错位置会出现什么坏现象？",
+      "hit_points": ["模型复读用户问题", "结束符学不会", "有效监督被稀释、回复格式不稳定"]
+    },
+    {
+      "question": "LoRA 与全参 SFT 怎么选？",
+      "hit_points": ["LoRA 省优化器状态与显存、易分发合并", "全参容量更高但成本大", "数据量小/任务窄优先 LoRA", "需关注效果与灾难性遗忘"]
+    }
+  ],
+  "explanation_md": "先讲 SFT 数据与 mask，再推导 LoRA 公式和参数比例，最后补充训练与部署取舍。",
+  "difficulty": 4,
+  "bloom": "analyze",
+  "tags": ["sft", "lora", "oral"],
+  "source": {"kind": "adapted", "url": "https://arxiv.org/abs/2106.09685", "license": "arXiv"},
+  "status": "verified",
+  "version": 1
+}

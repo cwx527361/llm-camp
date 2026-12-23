@@ -1,0 +1,15 @@
+{
+  "id": "q-sft-01-001",
+  "unit_id": "train-02-sft-lora",
+  "type": "single",
+  "stem_md": "对 D=512 的线性层插入 rank r=8 的 LoRA（A∈R^{r×D}，B∈R^{D×r}），可训练参数约为原来的多少？",
+  "options": ["约 1.6%", "约 3.1%", "约 12.5%", "约 50%"],
+  "answer": "B",
+  "explanation_md": "LoRA 参数为 r(D+D)=8×1024=8192，全参为 512×512=262144，比例约 3.1%。",
+  "difficulty": 2,
+  "bloom": "apply",
+  "tags": ["lora", "sft", "peft"],
+  "source": {"kind": "adapted", "url": "https://arxiv.org/abs/2106.09685", "license": "arXiv"},
+  "status": "verified",
+  "version": 1
+}

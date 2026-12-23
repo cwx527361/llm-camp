@@ -1,0 +1,15 @@
+{
+  "id": "q-pretrain-01-002",
+  "unit_id": "train-01-pretrain",
+  "type": "cloze",
+  "stem_md": "填空：自回归语言建模中，若输入为 ids[:, :-1]，标签应取 ids[:, {{1}}]。",
+  "template": "输入 x = ids[:, :-1]，标签 y = ids[:, {{1}}]",
+  "answers": ["1:"],
+  "explanation_md": "输入左移一位、标签右移一位，位置 t 的输入预测真实的下一个 token x_{t+1}。",
+  "difficulty": 1,
+  "bloom": "remember",
+  "tags": ["pretraining", "labels", "shift"],
+  "source": {"kind": "adapted", "url": "https://github.com/jingyaogong/minimind", "license": "Apache-2.0"},
+  "status": "verified",
+  "version": 1
+}

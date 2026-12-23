@@ -1,0 +1,426 @@
+version: 1
+updated_at: "2026-12-23"
+title: "从 Transformer 到大模型训练"
+subtitle: "以 MiniMind 为实践主线，从注意力基础一步步走到预训练、SFT、对齐与推理。"
+estimated_weeks: 10
+how_to_use:
+  - "每一步按「资源输入 → 本地深度单元 → MiniMind 源码实践 → 测验/口述 → 间隔复习」推进。"
+  - "先看直觉与最小代码，再对照 MiniMind 源码；每完成一个模组，用 3 道题和 1 道口述检查理解。"
+  - "10 周路线是默认节奏；时间紧可用 8 周压缩路线，但不要跳过预训练与 SFT 的实践。"
+  - "外部资源只提供原文链接与导读；核心讲解、练习与验收以本地单元和 MiniMind 实践为准。"
+  - "遇到卡点时打开单元页右侧的 AI 陪学，围绕当前章节追问并核对引用原文。"
+
+stages:
+  - id: foundation
+    order: 1
+    icon: "🧱"
+    title: "基础与 Transformer 直觉"
+    short_title: "Transformer 基础"
+    goal: "先建立张量/训练循环与文本表示的基本功，再掌握 QKV、缩放点积注意力与多头注意力。"
+    outcomes:
+      - "能写一个最小 PyTorch 训练循环，解释张量、梯度与优化器。"
+      - "能讲清 tokenizer、softmax、QKV、多头拆分与因果掩码。"
+      - "能完成 softmax 与 scaled dot-product attention 的手写实验。"
+    est_weeks: 2
+    modules:
+      - id: m01-pytorch-basics
+        kind: practice
+        title: "PyTorch 最小训练循环"
+        summary: "先把张量、自动求导、损失与优化器串起来，后面所有训练代码都复用这套骨架。"
+        est_minutes: 90
+        unit_ids: []
+        resource_ids: [pytorch-tutorials, zero-to-hero]
+        outcomes:
+          - "能独立写出 Dataset → forward → loss → backward → step 的最小循环。"
+          - "能解释为什么需要 optimizer.zero_grad() 与 train/eval 模式切换。"
+        practice:
+          title: "从零训练一个线性回归 / 字符级小模型"
+          source: "PyTorch 官方教程 + Karpathy Zero to Hero"
+          steps:
+            - "用 nn.Linear 拟合 y = 2x + 1，打印 100 步 loss 曲线。"
+            - "不调用优化器、手写参数更新，观察与 SGD 的差别。"
+            - "把数据改成 batch × seq 的文本张量，确认 embedding 输出 shape。"
+          acceptance: "能在 CPU 上 30 秒内跑通训练循环，并说出每个张量的 shape 变化。"
+
+      - id: m02-tokenizer
+        kind: core
+        title: "Tokenizer：从文本到 token ID"
+        summary: "BPE 子词切分、词表、特殊 token、压缩率，以及 MiniMind 的分词流程。"
+        est_minutes: 60
+        unit_ids: [token-01-tokenizer]
+        resource_ids: [tokenizers-docs, minimind-repo, minimind-wiki]
+        outcomes:
+          - "能解释 byte-level BPE 如何减少 OOV 并控制词表大小。"
+          - "能计算压缩率与 embedding 参数量，知道特殊 token 的用途。"
+        practice:
+          title: "跑通 MiniMind 分词与解码"
+          source: "MiniMind tokenizer 相关脚本"
+          steps:
+            - "阅读 MiniMind 的 tokenizer 训练/加载代码，找到词表大小与特殊 token。"
+            - "对同一句话编码再解码，打印 token 数、压缩率与 token IDs。"
+            - "比较纯字符级切分与 BPE 子词切分在中文、代码片段上的差异。"
+          acceptance: "能给出至少 2 条优缺点，并解释为什么词表越大 embedding 参数越多。"
+
+      - id: m03-softmax-attention
+        kind: core
+        title: "Softmax 与缩放点积注意力"
+        summary: "从 logits 到概率分布，再推导 QKV 注意力和除以 sqrt(d_k) 的原因。"
+        est_minutes: 75
+        unit_ids: [attn-01-softmax]
+        resource_ids: [transformers-run, transformer-explainer, attention-is-all-you-need]
+        outcomes:
+          - "能推导数值稳定 softmax 与缩放点积注意力公式。"
+          - "能解释温度、掩码和 softmax 饱和与梯度的关系。"
+        practice:
+          title: "手写并可视化注意力"
+          source: "transformers.run 注意力章节 + 本项目实验室"
+          steps:
+            - "在 labs 里运行 softmax-temperature 与 attention-heatmap，观察权重变化。"
+            - "手写 scaled_dot_product_attention，通过 code-attention 的 pytest 用例。"
+            - "用一句话解释为什么 d_k 很大时 logits 方差会变大、softmax 更尖锐。"
+          acceptance: "code-attention 全部测试通过，并能说清缩放与数值稳定的区别。"
+
+      - id: m04-multihead
+        kind: core
+        title: "多头注意力与因果掩码"
+        summary: "把单头注意力拆成多个子空间，拼接后投影；用 causal mask 保证自回归不偷看未来。"
+        est_minutes: 80
+        unit_ids: [attn-02-multihead]
+        resource_ids: [illustrated-transformer, annotated-transformer, minimind-repo]
+        outcomes:
+          - "能推导多头注意力的 shape 变换与参数量。"
+          - "能写出上三角掩码，并解释训练/推理阶段的区别。"
+        practice:
+          title: "对照 MiniMind 的 Attention 模块"
+          source: "MiniMind model 里的 Attention / RoPE 实现"
+          steps:
+            - "在源码里找到 q/k/v 投影、head reshape、causal mask 与输出投影。"
+            - "用 2 个 token 的小矩阵手算一次 masked attention。"
+            - "在实验室 attention-heatmap 中验证 mask 后未来位置权重为 0。"
+          acceptance: "能在白纸上画出 (B,S,D) → (B,H,S,d) → (B,S,D) 的数据流。"
+
+  - id: modern-llm
+    order: 2
+    icon: "🧠"
+    title: "现代 LLM 架构组件"
+    short_title: "现代架构"
+    goal: "理解 RMSNorm、RoPE、GQA/MQA、SwiGLU 与残差结构如何共同组成现代 Decoder Block。"
+    outcomes:
+      - "能对比 LayerNorm / RMSNorm、MHA / GQA / MQA / MLA。"
+      - "能推导 RoPE 旋转与相对位置性质，解释长上下文扩展。"
+      - "能按 Pre-RMSNorm 顺序画出完整 Transformer Block 并计算参数与 KV Cache。"
+    est_weeks: 2
+    modules:
+      - id: m05-rmsnorm-preln
+        kind: core
+        title: "LayerNorm → RMSNorm → Pre-LN"
+        summary: "从归一化公式出发，理解 RMSNorm 省了什么、为什么稳定，以及 Pre-Norm 残差路径的意义。"
+        est_minutes: 70
+        unit_ids: [norm-01-rmsnorm]
+        resource_ids: [rmsnorm-paper, minimind-wiki, minimind-repo]
+        outcomes:
+          - "能默写 LayerNorm 与 RMSNorm 公式并对比计算量。"
+          - "能解释 Pre-RMSNorm 对梯度回传与训练稳定性的影响。"
+        practice:
+          title: "RMSNorm 实验与源码对照"
+          source: "RMSNorm 论文 + MiniMind RMSNorm"
+          steps:
+            - "运行 labs/experiments/exp_rmsnorm_vs_layernorm.py 对比输出均值与 RMS。"
+            - "手写 code-rmsnorm 并通过全部 pytest 用例。"
+            - "在 MiniMind model 中定位 RMSNorm 调用位置，标出 Pre-Norm 数据流。"
+          acceptance: "能解释为什么输入全为 0 时 eps 不可省略，并口述 Pre-LN vs Post-LN。"
+
+      - id: m06-rope
+        kind: core
+        title: "RoPE 旋转位置编码"
+        summary: "用二维旋转表示相对位置，理解 base、频率、长上下文外推与 YaRN 的动机。"
+        est_minutes: 75
+        unit_ids: [pos-01-rope]
+        resource_ids: [rope-paper, minimind-repo, transformers-run]
+        outcomes:
+          - "能写出 RoPE 的旋转矩阵并说明为什么只作用于 Q/K。"
+          - "能解释 base 与维度频率如何影响长上下文。"
+        practice:
+          title: "可视化 RoPE 并检查频率"
+          source: "RoPE 论文 + 本项目 rope-rotation 实验"
+          steps:
+            - "在 labs/rope-rotation 中设置不同 pos 与 θ，观察旋转角与点积。"
+            - "在 MiniMind 源码中找到 precompute_freqs_cis 或等价频率缓存。"
+            - "手算两个位置的 q·k 旋转前后内积，验证只依赖相对位置差。"
+          acceptance: "能不看资料写出 RoPE 的 2D 旋转公式，并解释为什么能外推到更长上下文。"
+
+      - id: m07-gqa-mla
+        kind: core
+        title: "GQA / MQA / MLA：KV Cache 的架构取舍"
+        summary: "从 MHA 到 GQA、MQA 再到 MLA，理解 KV 头和压缩 latent 如何影响显存、吞吐与质量。"
+        est_minutes: 80
+        unit_ids: [arch-01-gqa]
+        resource_ids: [gqa-paper, deepseek-v2-mla, flash-attention, minimind-repo]
+        outcomes:
+          - "能推导 GQA 的 KV Cache 与参数量变化。"
+          - "能比较 GQA、MQA、MLA 与 FlashAttention 解决的问题层次。"
+        practice:
+          title: "算清 MiniMind 的 KV Cache"
+          source: "GQA 论文 + miniMind 配置 + KV Cache 实验室"
+          steps:
+            - "在 labs/kv-cache-calculator 中切换 MHA/GQA/MLA，记录 batch=1、S=2048 的结果。"
+            - "找到 MiniMind 的 q/kv head 数，计算相对 MHA 的 KV Cache 比例。"
+            - "用一句话区分：GQA 减少缓存、FlashAttention 优化读写、MLA 压缩表示。"
+          acceptance: "能给出特定配置下的 KV Cache 字节数，并说明为什么 GQA 可能有质量损失。"
+
+      - id: m08-block-swiglu
+        kind: practice
+        title: "Transformer Block 与 SwiGLU FFN"
+        summary: "把 Pre-RMSNorm、Attention(RoPE, GQA)、残差与 SwiGLU FFN 组装成现代 Decoder Block。"
+        est_minutes: 90
+        unit_ids: []
+        resource_ids: [annotated-transformer, minimind-repo, minimind-wiki, nanogpt]
+        outcomes:
+          - "能画出完整 Block 数据流并写出每步 shape。"
+          - "能解释残差连接、SwiGLU 与参数量估算。"
+        practice:
+          title: "拆解 MiniMind 的 Transformer Block"
+          source: "MiniMind model_minimind.py + Annotated Transformer"
+          steps:
+            - "在 MiniMind 源码中定位 Attention、FeedForward、RMSNorm 与残差相加顺序。"
+            - "手算一个 d_model=512、6 层、8 头的模型的 FFN 参数占比。"
+            - "把 Block 画成数据流图，用箭头标出 residual path 和 Pre-RMSNorm 位置。"
+          acceptance: "能在 5 分钟内讲清一个输入向量从 embedding 到 logits 经过的每一步。"
+
+  - id: pretrain
+    order: 3
+    icon: "🏗️"
+    title: "从零预训练：语言建模"
+    short_title: "预训练"
+    goal: "理解 causal LM 目标、交叉熵与困惑度，能读懂并跑通 MiniMind 的预训练循环。"
+    outcomes:
+      - "能推导 next-token loss 与 perplexity，并解释 labels 的移位。"
+      - "能配置 AdamW、学习率调度、梯度裁剪与混合精度，跑通小规模预训练。"
+      - "能用 loss 曲线、采样文本与训练日志判断模型是否真的在学。"
+    est_weeks: 2
+    modules:
+      - id: m09-lm-objective
+        kind: core
+        title: "语言建模目标与困惑度"
+        summary: "从自回归分解到交叉熵：标签如何移位、loss 如何计算、困惑度如何解释。"
+        est_minutes: 70
+        unit_ids: [train-01-pretrain]
+        resource_ids: [scaling-laws, transformers-run, hf-llm-course-zh, minimind-wiki]
+        outcomes:
+          - "能手推 next-token 交叉熵与 perplexity 的关系。"
+          - "能解释 teacher forcing、因果掩码与 padding 的配合。"
+        practice:
+          title: "在纸面上对一个长度为 4 的序列计算 loss"
+          source: "本地单元 + MiniMind 数据管线"
+          steps:
+            - "给定 logits 与 labels，手算交叉熵并对比 PyTorch cross_entropy。"
+            - "在 MiniMind 预训练代码中找到输入 x 与标签 y 的移位位置。"
+            - "解释为什么随机猜词表大小 V 的模型初始困惑度约为 V。"
+          acceptance: "能手算一个 3 词序列的 loss，并解释为什么训练 loss 下降不等于生成质量一定变好。"
+
+      - id: m10-pretrain-practice
+        kind: practice
+        title: "MiniMind 预训练实战"
+        summary: "用 tiny 预设跑通数据加载、前向反向、优化器步进、日志记录与 checkpoint 采样。"
+        est_minutes: 120
+        unit_ids: []
+        resource_ids: [minimind-repo, minimind-notes, nanogpt]
+        outcomes:
+          - "能独立运行一个模型配置并保存 loss/metrics 日志。"
+          - "能根据 loss、梯度范数与采样结果定位常见训练问题。"
+        practice:
+          title: "跑通一次 tiny pretrain 并写出结论"
+          source: "MiniMind train_pretrain.py / dataset 脚本"
+          steps:
+            - "按 MiniMind 文档准备 demo 数据，使用 tiny 预设与 CPU/MPS 跑若干百步。"
+            - "记录 config、loss 曲线、学习率、每步耗时与一次生成样例。"
+            - "关掉 cosine schedule 或把 lr 放大 10 倍做对照，记录 loss 变化。"
+          acceptance: "提交三项产物：训练配置、metrics 日志、200 字结论（发生了什么、为什么）。"
+
+  - id: posttrain
+    order: 4
+    icon: "🎯"
+    title: "指令微调与对齐"
+    short_title: "SFT / LoRA / 对齐"
+    goal: "理解 SFT、LoRA、DPO、GRPO 各自解决什么问题，并用 MiniMind 走通后训练小闭环。"
+    outcomes:
+      - "能构造带 loss mask 的 SFT 样本并说明只训练助手回复的原因。"
+      - "能推导 LoRA 的低秩增量与参数效率。"
+      - "能区分 DPO 与 GRPO/RLVR 的数据、损失和适用场景。"
+    est_weeks: 2
+    modules:
+      - id: m11-sft-lora
+        kind: core
+        title: "SFT、Chat Template 与 LoRA"
+        summary: "指令数据的对话模板、assistant-only loss mask、全参 SFT 与 LoRA 的显存/效果取舍。"
+        est_minutes: 80
+        unit_ids: [train-02-sft-lora]
+        resource_ids: [lora-paper, qlora-paper, minimind-repo, minimind-wiki]
+        outcomes:
+          - "能手工构造一条带 loss mask 的 SFT 样本。"
+          - "能解释 LoRA 的 rank/alpha、插入位置与可训练参数比例。"
+        practice:
+          title: "检查 MiniMind SFT 数据与 LoRA 脚本"
+          source: "MiniMind train_full_sft.py / train_lora.py"
+          steps:
+            - "在数据样本中标记 system/user/assistant 片段，解释 labels 在何处设为 -100。"
+            - "计算 rank=8 的 LoRA 相对 d×d 全参微调的参数量比例。"
+            - "用 tiny 数据跑一小段 SFT 或 LoRA，对比初始/训练后对同一问题的回答。"
+          acceptance: "能说明 mask 放错位置会出现什么坏现象，并给出 LoRA 的两个超参数含义。"
+
+      - id: m12-dpo-grpo
+        kind: core
+        title: "DPO、GRPO 与 RLVR"
+        summary: "从偏好对齐到可验证奖励强化学习：DPO 直接优化偏好，GRPO 用组内相对优势降低 RL 成本。"
+        est_minutes: 90
+        unit_ids: [train-03-dpo-grpo]
+        resource_ids: [dpo-paper, deepseekmath-grpo, deepseek-r1, minimind-repo]
+        outcomes:
+          - "能写出 DPO 损失并解释 chosen/rejected 对数比的作用。"
+          - "能解释 GRPO 的组内标准化优势与 KL 正则，区分 RLHF / RLVR。"
+        practice:
+          title: "对照 MiniMind 的对齐脚本"
+          source: "MiniMind train_dpo.py / train_grpo.py"
+          steps:
+            - "找到 DPO 脚本中 policy 与 reference 的 logps，解释为什么 reference 要冻结。"
+            - "找到 GRPO 脚本中同一 prompt 采样多条回答、计算 reward 与 advantage 的位置。"
+            - "各用手算一个 2 样本 toy 例子的 DPO loss 或 GRPO advantage。"
+          acceptance: "能用表格对比 DPO 与 GRPO 的数据格式、奖励来源、是否需要 reward model 与适用场景。"
+
+      - id: m13-posttrain-capstone
+        kind: capstone
+        title: "MiniMind 后训练小闭环"
+        summary: "把预训练 checkpoint 接到 SFT，保存采样对比，形成可展示的项目证据链。"
+        est_minutes: 120
+        unit_ids: []
+        resource_ids: [minimind-repo, minimind-notes]
+        outcomes:
+          - "能交付预训练/后训练前后对比与失败案例分析。"
+          - "能用自己的话向面试官解释每一步训练的目的。"
+        practice:
+          title: "Pretrain → SFT → 采样评估"
+          source: "MiniMind 全流程脚本"
+          steps:
+            - "用同一组 prompt 记录 base 与 SFT 后的回答，标注变好/变坏各 2 条。"
+            - "保存 run 目录、config、metrics 与采样结果。"
+            - "写一份一页复盘：数据、超参、现象、假设、下一步实验。"
+          acceptance: "交付可复现实验记录和 2 分钟项目讲述，不夸大结果。"
+
+  - id: inference
+    order: 5
+    icon: "⚡"
+    title: "推理、评测与部署"
+    short_title: "推理与评测"
+    goal: "理解自回归生成、KV Cache、采样策略与服务系统，能对模型输出做基本评测。"
+    outcomes:
+      - "能解释 prefill/decode、KV Cache 与吞吐/延迟指标。"
+      - "能根据场景选择 temperature/top-k/top-p，并解释随机性来源。"
+      - "能搭建一个小型评估集，记录正确率、引用命中与拒答率。"
+    est_weeks: 1
+    modules:
+      - id: m14-inference-kv-sampling
+        kind: core
+        title: "自回归推理、KV Cache 与采样"
+        summary: "逐 token 生成时缓存 K/V，理解 KV Cache 计算、温度、top-k/top-p 与工程优化。"
+        est_minutes: 70
+        unit_ids: [infer-01-kv-sampling]
+        resource_ids: [gqa-paper, flash-attention, vllm-paged-attention, minimind-repo]
+        outcomes:
+          - "能计算给定配置的 KV Cache 大小并解释 decode 阶段瓶颈。"
+          - "能实现或解释 temperature + top-k + top-p 过滤流程。"
+        practice:
+          title: "用实验室和 MiniMind 推理脚本验证"
+          source: "本项目 labs + MiniMind eval_llm.py"
+          steps:
+            - "在 labs/kv-cache-calculator 与 sampling-playground 中完成「试一试」任务。"
+            - "运行 MiniMind eval_llm.py 加载一个权重，观察不同温度/采样策略的输出。"
+            - "解释为什么推理阶段可以缓存 K/V，但训练阶段通常不缓存。"
+          acceptance: "能面述 prefill 与 decode 的区别，并给出 2 个降低推理显存的手段。"
+
+      - id: m15-evaluation-deployment
+        kind: practice
+        title: "评测与本地部署"
+        summary: "建立小而可信的评测集，理解指标、离线评测与 OpenAI 兼容服务。"
+        est_minutes: 90
+        unit_ids: []
+        resource_ids: [vllm-docs, vllm-paged-attention, deepseek-v3, hf-llm-course-zh]
+        outcomes:
+          - "能设计包含正常、边界、拒答三类的 20 题评测集。"
+          - "能解释 PagedAttention、连续批处理、量化、投机解码各自优化什么。"
+        practice:
+          title: "为 MiniMind 或本地助手做一份小评测"
+          source: "MiniMind eval 脚本 + 本项目题库"
+          steps:
+            - "从本地题库抽 20 题，保存为标准 JSONL，并记录评分规则。"
+            - "对同一个模型跑两种采样配置，比较正确率、重复率与平均耗时。"
+            - "把模型通过 OpenAI 兼容端点暴露，用 curl/Python 客户端调用一次。"
+          acceptance: "评测集可重复运行，报告包含配置、指标与至少 2 条失败样例分析。"
+
+  - id: frontier
+    order: 6
+    icon: "🚀"
+    title: "前沿架构、Agent 工程与面试冲刺"
+    short_title: "前沿与面试"
+    goal: "把基础映射到 2026 前沿：MLA / MoE / 稀疏注意力 / RLVR，以及 RAG、Agent、Harness 与评测。"
+    outcomes:
+      - "能把前沿论文里的模块拆回 QKV、归一化、位置编码与训练目标。"
+      - "能解释 RAG、Agent、工具调用与 evals 的工程取舍。"
+      - "能完成项目讲述与高质量模拟面试。"
+    est_weeks: 1
+    modules:
+      - id: m16-frontier-models
+        kind: practice
+        title: "2026 前沿架构地图"
+        summary: "把 MLA、MoE、稀疏/线性注意力、长上下文与 RLVR 放回第一性原理里理解。"
+        est_minutes: 80
+        unit_ids: []
+        resource_ids: [deepseek-v3, deepseek-v2-mla, deepseek-r1, flash-attention, scaling-laws]
+        outcomes:
+          - "能画出 MHA → GQA → MLA、Dense → MoE、RLHF → 可验证 RL 的演进线。"
+          - "能说出每项前沿技术的收益、代价与失效条件。"
+        practice:
+          title: "做一张架构演进图"
+          source: "DeepSeek-V2 / V3 / R1 技术报告 + GQA/FlashAttention"
+          steps:
+            - "画出每项技术改的是数据流哪一段：表示、注意力、路由还是优化目标。"
+            - "用 2 分钟口述 MoE 为什么能在有限计算下扩大参数量，以及它的路由难题。"
+            - "写 100 字说明 RLVR 与 DPO 的区别，并举一个可验证奖励例子。"
+          acceptance: "面试官随机指一个模块，你能从公式/数据流解释它的动机与代价。"
+
+      - id: m17-agent-engineering
+        kind: practice
+        title: "RAG、Agent 与 Context 工程"
+        summary: "把 LLM 当作系统组件：检索、工具调用、记忆、上下文管理与可观测评测。"
+        est_minutes: 90
+        unit_ids: []
+        resource_ids: [hf-llm-course-zh, vllm-docs, minimind-repo]
+        outcomes:
+          - "能设计一个带引用、拒答与离线评估的 RAG 问答流程。"
+          - "能区分 Agent 的规划、工具调用与上下文压缩，并设计最小评测。"
+        practice:
+          title: "评估本项目的 AI 助教"
+          source: "本项目 AI 助教 / AI 陪学 + Hugging Face LLM 课程"
+          steps:
+            - "构造 10 个有依据问题与 3 个无依据问题，记录引用是否命中原文。"
+            - "关闭 LM Studio，确认学习/复习/测验与助教降级提示符合预期。"
+            - "给出一个你观察到的失败案例与改进方案（提示词、检索或界面）。"
+          acceptance: "产出含指标（引用命中率、拒答正确率、人工可读性）的评测记录。"
+
+      - id: m18-interview-capstone
+        kind: capstone
+        title: "模拟面试与项目讲述"
+        summary: "把训练/实验/失败复盘串成项目故事，用口述与追问查漏补缺。"
+        est_minutes: 90
+        unit_ids: []
+        resource_ids: [minimind-repo, minimind-notes, minimind-wiki, transformers-run]
+        outcomes:
+          - "能用 STAR/问题-方案-实验-指标-改进 讲述 MiniMind 实践。"
+          - "能应对架构推导、训练故障排查与系统设计三类追问。"
+        practice:
+          title: "三分钟项目陈述 + 三轮追问"
+          source: "MiniMind 实践记录 + 本项目题库/模拟面试"
+          steps:
+            - "准备 3 分钟项目陈述：目标、数据、架构、训练配置、指标、最大失败与改进。"
+            - "分别练习：手推 attention/RoPE、排查 loss 不降、设计本地 RAG 评估。"
+            - "回看录屏或录音，把回答中的模糊词改成具体数字与因果解释。"
+          acceptance: "能连续回答 3 层追问，并给出可复现实验链接/记录。"

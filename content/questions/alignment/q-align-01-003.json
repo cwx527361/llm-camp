@@ -1,0 +1,29 @@
+{
+  "id": "q-align-01-003",
+  "unit_id": "train-03-dpo-grpo",
+  "type": "oral",
+  "stem_md": "请对比 DPO、RLHF（PPO）与 GRPO/RLVR 的数据、奖励与优化差异，并各举一个适用场景。",
+  "key_points": [
+    "DPO：离线偏好对 (prompt, chosen, rejected)，用 policy/ref 对数比作为隐式奖励，优化 log sigmoid 边际，不需要在线采样和显式 reward model",
+    "RLHF：人类偏好训练 reward model，再用 PPO 等优化策略并加 KL 约束；需要 value/critic，基础设施更重",
+    "GRPO：同一 prompt 采样 G 条回答，用组内标准化奖励作为优势，去掉 critic；与可验证奖励 RLVR 结合适合数学/代码等可自动判分任务",
+    "三者都要关注 reference/KL、数据质量、奖励 hacking 与评测；DPO 用于偏好对齐，RLVR 用于可验证推理/工具任务"
+  ],
+  "follow_ups": [
+    {
+      "question": "为什么 GRPO 组内奖励完全相同就没有学习信号？",
+      "hit_points": ["优势=(r-mean)/std", "方差为 0 时优势约为 0", "需要混合成功/失败样本或改进奖励/采样"]
+    },
+    {
+      "question": "DPO 有什么局限？",
+      "hit_points": ["离线数据分布限制", "偏好噪声敏感", "需要冻结 reference", "不擅长探索可验证多步推理"]
+    }
+  ],
+  "explanation_md": "用表格思维回答：数据格式、奖励来源、优化方法、资源开销、适用场景，最后补失效模式。",
+  "difficulty": 5,
+  "bloom": "analyze",
+  "tags": ["dpo", "grpo", "rlvr", "oral"],
+  "source": {"kind": "adapted", "url": "https://arxiv.org/abs/2305.18290", "license": "arXiv"},
+  "status": "verified",
+  "version": 1
+}

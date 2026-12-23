@@ -1,0 +1,20 @@
+{
+  "id": "q-infer-01-002",
+  "unit_id": "infer-01-kv-sampling",
+  "type": "multi",
+  "stem_md": "关于自回归推理与采样，下列说法正确的有哪些？",
+  "options": [
+    "prefill 并行处理 prompt，decode 每步通常只生成一个 token",
+    "温度趋近 0 时采样趋近 greedy；温度升高分布会更平坦",
+    "top-p 是保留累计概率达到阈值 p 的最小候选集合",
+    "KV Cache 会减少显存占用，因此长上下文时不需要关心 cache 大小"
+  ],
+  "answer": ["A", "B", "C"],
+  "explanation_md": "KV Cache 用显存换计算，它本身随 batch、序列长度、层数与 KV 头数线性增长；长上下文和高并发时必须压缩或管理缓存。",
+  "difficulty": 3,
+  "bloom": "understand",
+  "tags": ["inference", "sampling", "kv-cache"],
+  "source": {"kind": "adapted", "url": "https://arxiv.org/abs/2309.06180", "license": "arXiv"},
+  "status": "verified",
+  "version": 1
+}

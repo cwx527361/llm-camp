@@ -1,0 +1,15 @@
+{
+  "id": "q-infer-01-001",
+  "unit_id": "infer-01-kv-sampling",
+  "type": "single",
+  "stem_md": "B=1、S=2048、L=24、h_kv=4、head_dim=128、FP16（2 字节）时，KV Cache 约多大？",
+  "options": ["约 24 MiB", "约 96 MiB", "约 192 MiB", "约 1 GiB"],
+  "answer": "B",
+  "explanation_md": "2×B×S×L×h_kv×d_h×bytes = 2×1×2048×24×4×128×2 ≈ 100.7 MB ≈ 96 MiB；若 h_kv=8 则约 192 MiB。",
+  "difficulty": 2,
+  "bloom": "apply",
+  "tags": ["inference", "kv-cache"],
+  "source": {"kind": "adapted", "url": "https://arxiv.org/abs/2305.13245", "license": "arXiv"},
+  "status": "verified",
+  "version": 1
+}

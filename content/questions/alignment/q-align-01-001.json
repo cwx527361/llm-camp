@@ -1,0 +1,20 @@
+{
+  "id": "q-align-01-001",
+  "unit_id": "train-03-dpo-grpo",
+  "type": "single",
+  "stem_md": "在 DPO 损失中，β 参数主要控制什么？",
+  "options": [
+    "tokenizer 词表大小",
+    "策略相对 reference 模型偏离的惩罚强度",
+    "因果掩码的上三角宽度",
+    "LoRA 的秩"
+  ],
+  "answer": "B",
+  "explanation_md": "β 缩放 policy 与 reference 的对数概率差（隐式奖励）；β 越大越保守、越贴近 reference，越小偏好信号越弱。",
+  "difficulty": 2,
+  "bloom": "understand",
+  "tags": ["dpo", "beta", "alignment"],
+  "source": {"kind": "adapted", "url": "https://arxiv.org/abs/2305.18290", "license": "arXiv"},
+  "status": "verified",
+  "version": 1
+}

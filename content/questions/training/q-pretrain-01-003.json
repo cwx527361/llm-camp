@@ -1,0 +1,29 @@
+{
+  "id": "q-pretrain-01-003",
+  "unit_id": "train-01-pretrain",
+  "type": "oral",
+  "stem_md": "请讲清楚预训练的 next-token 目标、loss/困惑度，以及一个学习率导致的训练异常如何排查。",
+  "key_points": [
+    "最大化序列似然等价于最小化平均负对数似然；输入与标签错一位，仅对真实下一个 token 计算交叉熵",
+    "PPL=exp(loss)；均匀基线 loss=ln V、PPL=V，比较 PPL 必须固定 tokenizer 与评测集",
+    "梯度累积 A 使有效 token 数 B·T·A；warmup+cosine、梯度裁剪与 AdamW 用于稳定训练",
+    "异常排查：看 loss/梯度范数、学习率、数据范围、labels 移位、mask 与随机基线"
+  ],
+  "follow_ups": [
+    {
+      "question": "训练 loss 很低但生成效果差，可能是什么原因？",
+      "hit_points": ["过拟合或记忆", "推理/training 不一致", "tokenizer 或模板错配", "只看 loss 没做生成评测"]
+    },
+    {
+      "question": "不加 causal mask 会怎样？",
+      "hit_points": ["模型能直接看到未来标签", "loss 虚低", "推理时无未来 token 导致崩塌"]
+    }
+  ],
+  "explanation_md": "按目标公式 → 标签移位与 PPL → 优化设置 → 故障排查顺序回答，每个结论配一个可执行的检查。",
+  "difficulty": 4,
+  "bloom": "analyze",
+  "tags": ["pretraining", "training-loop", "oral"],
+  "source": {"kind": "adapted", "url": "https://www.minimind.wiki/", "license": "见原站"},
+  "status": "verified",
+  "version": 1
+}

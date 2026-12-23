@@ -1,0 +1,15 @@
+{
+  "id": "q-pretrain-01-001",
+  "unit_id": "train-01-pretrain",
+  "type": "single",
+  "stem_md": "对词表大小 V=6400 的模型，若初始化后完全均匀地预测每个 token，其期望交叉熵约是多少？",
+  "options": ["0", "约 8.76 (ln 6400)", "约 6400", "约 1.44 (ln 4)"],
+  "answer": "B",
+  "explanation_md": "均匀分布的负对数似然为 ln V；V=6400 时 ln 6400 ≈ 8.76，对应困惑度 PPL=6400。",
+  "difficulty": 2,
+  "bloom": "apply",
+  "tags": ["pretraining", "cross-entropy", "perplexity"],
+  "source": {"kind": "adapted", "url": "https://www.minimind.wiki/", "license": "见原站"},
+  "status": "verified",
+  "version": 1
+}

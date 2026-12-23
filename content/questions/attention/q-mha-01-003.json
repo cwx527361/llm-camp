@@ -1,0 +1,29 @@
+{
+  "id": "q-mha-01-003",
+  "unit_id": "attn-02-multihead",
+  "type": "oral",
+  "stem_md": "请从 shape、计算量与 mask 三个角度讲清楚多头注意力。",
+  "key_points": [
+    "总维度 D 拆成 H 个头，每个头 d_h=D/H；Q/K/V 经投影后为 (B,H,S,d_h)",
+    "每个头计算 softmax(QK^T/sqrt(d_h)+M)V，拼接后乘 W_O 回到 (B,S,D)",
+    "注意力分数计算量约 O(S^2·H·d_h)=O(S^2 D)，投影参数约 4D^2",
+    "causal mask 是上三角 -∞ 掩码，保证位置 i 不看未来；padding mask 屏蔽补零位置"
+  ],
+  "follow_ups": [
+    {
+      "question": "为什么除以 sqrt(d_h) 而不是 d_h？",
+      "hit_points": ["点积方差随 d_h 线性增长", "标准差随 sqrt(d_h) 增长", "除后方差约 1，避免 softmax 饱和"]
+    },
+    {
+      "question": "多头注意力和 FlashAttention 分别解决了什么问题？",
+      "hit_points": ["多头是表达/子空间结构", "FlashAttention 是 IO 与显存优化", "数学定义不变"]
+    }
+  ],
+  "explanation_md": "按“为什么多头→shape 公式→计算量→掩码”的顺序回答，并用复杂度数量级收尾。",
+  "difficulty": 4,
+  "bloom": "analyze",
+  "tags": ["attention", "multi-head", "oral"],
+  "source": {"kind": "adapted", "url": "https://jalammar.github.io/illustrated-transformer/", "license": "见原站"},
+  "status": "verified",
+  "version": 1
+}

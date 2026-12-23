@@ -1,0 +1,20 @@
+{
+  "id": "q-align-01-002",
+  "unit_id": "train-03-dpo-grpo",
+  "type": "multi",
+  "stem_md": "关于 GRPO 与 RLVR，下列说法正确的有哪些？",
+  "options": [
+    "GRPO 对同一 prompt 采样一组回答，用组内均值作为 baseline，无需训练 value/critic 网络",
+    "组内所有回答奖励完全相同，标准化后的优势会接近 0",
+    "RLVR 的奖励可来自答案匹配、单元测试通过等可自动验证的结果",
+    "GRPO 不需要计算 KL 或任何参考模型约束"
+  ],
+  "answer": ["A", "B", "C"],
+  "explanation_md": "GRPO 用组内相对优势替代 critic，但仍需 KL/reference 约束控制偏离；组内奖励方差为 0 时没有有效优势。RLVR 用可验证结果作为奖励。",
+  "difficulty": 3,
+  "bloom": "analyze",
+  "tags": ["grpo", "rlvr", "alignment"],
+  "source": {"kind": "adapted", "url": "https://arxiv.org/abs/2402.03300", "license": "arXiv"},
+  "status": "verified",
+  "version": 1
+}

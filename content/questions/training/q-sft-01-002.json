@@ -1,0 +1,20 @@
+{
+  "id": "q-sft-01-002",
+  "unit_id": "train-02-sft-lora",
+  "type": "multi",
+  "stem_md": "关于 SFT 的对话模板与 loss mask，下列说法正确的有哪些？",
+  "options": [
+    "system/user 位置的 labels 通常设为 -100，只对 assistant 回复计 loss",
+    "assistant 回复后的结束 token 也应参与 loss，模型才能学会停止",
+    "把 prompt 位置也计入 loss 有助于模型精确生成用户问题",
+    "构造 mask 时要同时处理 padding 位置，避免对补齐 token 计 loss"
+  ],
+  "answer": ["A", "B", "D"],
+  "explanation_md": "prompt 是条件而非学习目标；只对 assistant 及结束符计 loss 并屏蔽 padding。把 prompt 计入会分散监督并可能让模型复读用户输入。",
+  "difficulty": 3,
+  "bloom": "understand",
+  "tags": ["sft", "loss-mask", "chat-template"],
+  "source": {"kind": "adapted", "url": "https://github.com/jingyaogong/minimind", "license": "Apache-2.0"},
+  "status": "verified",
+  "version": 1
+}

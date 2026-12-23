@@ -48,13 +48,13 @@ export function MistakesPage() {
         <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center dark:border-slate-700">
           <div className="text-lg font-semibold">错题本是空的</div>
           <p className="mt-2 text-sm text-slate-500">
-            去学习地图做几道随堂题；答错后会自动收进这里并加入复习队列。
+            去学习路线做几道随堂题；答错后会自动收进这里并加入复习队列。
           </p>
           <Link
             to="/roadmap"
             className="mt-4 inline-block rounded-lg bg-slate-900 px-3 py-1.5 text-sm text-white dark:bg-slate-100 dark:text-slate-900"
           >
-            去学习地图
+            去学习路线
           </Link>
         </div>
       ) : (

@@ -196,7 +196,7 @@ export function SettingsPage() {
         <SettingsForm key={`${data.llm_base_url}-${data.llm_model}`} initial={data} />
       </section>
       <section className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-slate-500 dark:border-slate-800 dark:bg-slate-900/50">
-        所有学习数据与设置都保存在本机 data/ 目录。AI 相关功能为可选：未运行 LM Studio 时，学习地图、答题、复习和仪表盘仍可正常使用。
+        所有学习数据与设置都保存在本机 data/ 目录。AI 相关功能为可选：未运行 LM Studio 时，学习路线、答题、复习和仪表盘仍可正常使用。
       </section>
     </div>
   )

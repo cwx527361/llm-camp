@@ -1,0 +1,15 @@
+{
+  "id": "q-rope-01-001",
+  "unit_id": "pos-01-rope",
+  "type": "single",
+  "stem_md": "RoPE 通常作用在 Transformer 的哪两组张量上？",
+  "options": ["Q 和 V", "K 和 V", "Q 和 K", "FFN 的上下投影"],
+  "answer": "C",
+  "explanation_md": "RoPE 旋转 Q 和 K，使 q_m^T k_n 只依赖相对位置 m-n；V 主要承载内容聚合，不应用位置旋转。",
+  "difficulty": 1,
+  "bloom": "remember",
+  "tags": ["position", "rope"],
+  "source": {"kind": "adapted", "url": "https://arxiv.org/abs/2104.09864", "license": "arXiv"},
+  "status": "verified",
+  "version": 1
+}

@@ -223,7 +223,7 @@ export function ReviewPage() {
               to="/roadmap"
               className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm text-white dark:bg-slate-100 dark:text-slate-900"
             >
-              去学习地图
+              去学习路线
             </Link>
             <Link to="/mistakes" className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-700">
               看错题本

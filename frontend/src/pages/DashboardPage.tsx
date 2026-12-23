@@ -68,7 +68,7 @@ export function DashboardPage() {
         <div className="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-100">
           还没有答题记录。建议今天先完成「{today.next_unit?.title ?? '第一个单元'}」，再做 3 道题。
           <Link to="/roadmap" className="ml-2 font-medium underline">
-            打开学习地图 →
+            查看学习路线 →
           </Link>
         </div>
       )}
@@ -153,7 +153,7 @@ export function DashboardPage() {
           )}
           <div className="mt-4 flex flex-wrap gap-2 text-xs">
             <Link to="/roadmap" className="rounded-lg border border-slate-300 px-2.5 py-1 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
-              学习地图
+              学习路线
             </Link>
             <Link to="/mistakes" className="rounded-lg border border-slate-300 px-2.5 py-1 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
               错题本（{totals.open_mistakes}）
