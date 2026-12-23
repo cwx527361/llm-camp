@@ -30,7 +30,7 @@ export function ChatPanel({ units }: { units: UnitSummary[] }) {
 
   const sessionsQuery = useQuery<{ items: TutorSessionSummary[]; total: number }>({
     queryKey: ['tutor-sessions'],
-    queryFn: () => apiGet('/api/tutor/sessions'),
+    queryFn: () => apiGet('/api/tutor/sessions?mode=chat'),
   })
   const sessions = sessionsQuery.data?.items ?? []
 

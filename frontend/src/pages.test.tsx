@@ -100,6 +100,19 @@ const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => 
     return json({ question_id: question.id, resolved_at: '2026-12-22T10:00:00+00:00' })
   }
   if (url.includes('/api/mistakes')) return json({ items: [mistakeItem], total: 1 })
+  if (url.includes('/api/tutor/status')) {
+    return json({
+      connected: true,
+      models: ['qwen4-35b-a3b'],
+      base_url: 'http://localhost:1235/v1',
+      model: 'qwen4-35b-a3b',
+      selected_model: 'qwen4-35b-a3b',
+      is_local: true,
+      error: null,
+      rag_chunks: 31,
+    })
+  }
+  if (url.includes('/api/tutor/sessions')) return json({ items: [], total: 0 })
   if (url.includes('/api/roadmap')) return json({ tracks: [], total: 0, completed: 0 })
   if (url.includes('/api/dashboard')) return json({})
   return json({})
@@ -133,6 +146,10 @@ describe('learning pages', () => {
     expect(screen.getByRole('heading', { name: '直觉' })).toBeInTheDocument()
     expect(screen.getByText('随堂测验')).toBeInTheDocument()
     expect(screen.getByText('来源与许可')).toBeInTheDocument()
+    expect(screen.getByText('AI 陪学')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('button', { name: 'AI 讲解「直觉」' }),
+    ).toBeInTheDocument()
     expect(screen.getAllByText('https://transformers.run/c1/attention/').length).toBeGreaterThan(0)
 
     fireEvent.click(screen.getByRole('button', { name: '标记完成' }))

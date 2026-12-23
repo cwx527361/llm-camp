@@ -28,6 +28,7 @@ body {
   line-height: 1.35;
   margin-top: 1.6rem;
   margin-bottom: 0.65rem;
+  scroll-margin-top: 5rem;
 }
 
 .markdown-body h2 {
@@ -42,6 +43,28 @@ body {
 
 .markdown-body h3 {
   font-size: 1.05rem;
+}
+
+.markdown-body .markdown-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1.6rem;
+  margin-bottom: 0.65rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid rgb(226 232 240);
+}
+
+.dark .markdown-body .markdown-section-heading {
+  border-bottom-color: rgb(30 41 59);
+}
+
+.markdown-body .markdown-section-heading h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 1.25rem;
 }
 
 .markdown-body p {

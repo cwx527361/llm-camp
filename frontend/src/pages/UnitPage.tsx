@@ -1,7 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { apiDelete, apiGet, apiPost, apiPut, formatDate } from '../api'
+import {
+  AICompanionPanel,
+  type AICompanionPanelHandle,
+} from '../components/companion/AICompanionPanel'
 import { Markdown } from '../components/Markdown'
 import { QuestionPractice } from '../components/QuestionPractice'
 import type { QuestionsResponse, UnitDetail } from '../types'
@@ -57,7 +61,11 @@ function UnitNotes({ slug, initialNote }: { slug: string; initialNote: string })
 export function UnitPage() {
   const { slug = '' } = useParams()
   const queryClient = useQueryClient()
+  const companionRef = useRef<AICompanionPanelHandle>(null)
   const [confidence, setConfidence] = useState<number | null>(null)
+  const handleAskSection = useCallback((heading: string) => {
+    companionRef.current?.explain(heading)
+  }, [])
 
   const { data: unit, isLoading, error } = useQuery<UnitDetail>({
     queryKey: ['unit', slug],
@@ -110,11 +118,17 @@ export function UnitPage() {
     unit.state === 'done' ? '已完成' : unit.state === 'locked' ? '待解锁' : '可学习'
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5 p-6 lg:p-8">
-      <div className="text-sm">
+    <div className="mx-auto max-w-7xl space-y-5 p-6 lg:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <Link to="/roadmap" className="text-slate-500 hover:text-sky-600">
           ← 学习地图
         </Link>
+        <a
+          href="#ai-companion"
+          className="rounded-full border border-sky-300 px-3 py-1 text-xs font-medium text-sky-700 hover:bg-sky-50 dark:border-sky-800 dark:text-sky-300 dark:hover:bg-sky-950"
+        >
+          ✨ 和 AI 一起学这一章
+        </a>
       </div>
 
       <header className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
@@ -215,37 +229,53 @@ export function UnitPage() {
         </div>
       </header>
 
-      <article className="rounded-xl border border-slate-200 bg-white p-6 lg:p-8 dark:border-slate-800 dark:bg-slate-900">
-        <Markdown>{unit.content_md}</Markdown>
-      </article>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+        <aside
+          id="ai-companion"
+          className="order-1 scroll-mt-20 xl:order-2 xl:sticky xl:top-20 xl:self-start"
+        >
+          <AICompanionPanel ref={companionRef} unit={unit} />
+        </aside>
 
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-semibold">随堂测验</h2>
-          <span className="text-sm text-slate-500">{unit.question_count} 道题</span>
+        <div className="order-2 min-w-0 space-y-5 xl:order-1">
+          <article className="rounded-xl border border-slate-200 bg-white p-6 lg:p-8 dark:border-slate-800 dark:bg-slate-900">
+            <Markdown onAskSection={handleAskSection}>{unit.content_md}</Markdown>
+          </article>
+
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-semibold">随堂测验</h2>
+              <span className="text-sm text-slate-500">{unit.question_count} 道题</span>
+            </div>
+            {questionsData ? (
+              <QuestionPractice questions={questionsData.items} />
+            ) : (
+              <div className="text-sm text-slate-500">正在加载题目…</div>
+            )}
+          </section>
+
+          <UnitNotes key={unit.slug} slug={unit.slug} initialNote={unit.progress.note_md} />
+
+          <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+            <h2 className="text-lg font-semibold">来源与许可</h2>
+            <p className="mt-1 text-xs text-slate-500">本单元内容许可：{unit.license}</p>
+            <ul className="mt-2 space-y-1 text-sm">
+              {unit.source_urls.map((url) => (
+                <li key={url}>
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="break-all text-sky-600 underline"
+                  >
+                    {url}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
-        {questionsData ? (
-          <QuestionPractice questions={questionsData.items} />
-        ) : (
-          <div className="text-sm text-slate-500">正在加载题目…</div>
-        )}
-      </section>
-
-      <UnitNotes key={unit.slug} slug={unit.slug} initialNote={unit.progress.note_md} />
-
-      <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="text-lg font-semibold">来源与许可</h2>
-        <p className="mt-1 text-xs text-slate-500">本单元内容许可：{unit.license}</p>
-        <ul className="mt-2 space-y-1 text-sm">
-          {unit.source_urls.map((url) => (
-            <li key={url}>
-              <a href={url} target="_blank" rel="noreferrer" className="break-all text-sky-600 underline">
-                {url}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
+      </div>
     </div>
   )
 }

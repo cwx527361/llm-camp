@@ -7,7 +7,7 @@ import json
 import uuid
 from collections.abc import AsyncIterator
 from datetime import date, timedelta
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
@@ -31,7 +31,7 @@ from app.db.models import (
     utcnow,
 )
 from app.db.session import get_db
-from app.services import fsrs, llm, rag, tutor
+from app.services import companion, fsrs, llm, rag, tutor
 from app.services.llm import LlmError
 from app.services.progress import local_date
 
@@ -44,6 +44,14 @@ class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=8000)
     session_id: str | None = None
     unit_id: str | None = None
+
+
+class CompanionChatRequest(BaseModel):
+    unit_id: str
+    intent: Literal["explain", "chat"] = "chat"
+    section: str | None = None
+    message: str | None = Field(default=None, max_length=4000)
+    session_id: str | None = None
 
 
 class GenerateQuestionsRequest(BaseModel):
@@ -134,11 +142,19 @@ def rag_reindex(request: Request, db: Session = Depends(get_db)) -> dict[str, An
 
 
 @router.get("/tutor/sessions")
-def list_sessions(db: Session = Depends(get_db)) -> dict[str, Any]:
+def list_sessions(
+    mode: str | None = None,
+    unit_id: str | None = None,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    stmt = select(TutorSession)
+    if mode:
+        stmt = stmt.where(TutorSession.mode == mode)
+    if unit_id:
+        unit = _resolve_unit(db, unit_id)
+        stmt = stmt.where(TutorSession.unit_id == (unit.id if unit else unit_id))
     sessions = db.scalars(
-        select(TutorSession).order_by(
-            TutorSession.updated_at.desc(), TutorSession.created_at.desc()
-        )
+        stmt.order_by(TutorSession.updated_at.desc(), TutorSession.created_at.desc())
     ).all()
     items = []
     for session in sessions:
@@ -309,6 +325,152 @@ async def tutor_chat(
                 {
                     "message": (
                         f"{failed_message}。学习、复习和测验不受影响，"
+                        "请确认 LM Studio 已启动后重试。"
+                    )
+                },
+            )
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@router.post("/tutor/companion/chat")
+async def companion_chat(
+    payload: CompanionChatRequest, request: Request, db: Session = Depends(get_db)
+) -> StreamingResponse:
+    unit = _unit_or_404(db, payload.unit_id)
+    available_sections = companion.sections_from_markdown(unit.content_md)
+    if payload.section is not None and payload.section not in available_sections:
+        raise HTTPException(
+            status_code=400,
+            detail=f"unknown section '{payload.section}'; available: {available_sections}",
+        )
+    if payload.intent == "chat":
+        user_text = (payload.message or "").strip()
+        if not user_text:
+            raise HTTPException(status_code=400, detail="message is required for chat")
+    else:
+        user_text = (
+            f"请讲解「{payload.section}」" if payload.section else "请带我通览这一章"
+        )
+
+    now = utcnow()
+    if payload.session_id:
+        session = db.get(TutorSession, payload.session_id)
+        if session is None:
+            raise HTTPException(status_code=404, detail="session not found")
+        if session.unit_id and session.unit_id != unit.id:
+            raise HTTPException(status_code=400, detail="session belongs to another unit")
+        session.unit_id = unit.id
+    else:
+        session = TutorSession(
+            id=str(uuid.uuid4()),
+            mode="companion",
+            title=f"陪学 · {unit.title}"[:200],
+            unit_id=unit.id,
+            created_at=now,
+            updated_at=now,
+        )
+        db.add(session)
+        db.flush()
+    session.updated_at = now
+
+    previous_messages = db.scalars(
+        select(TutorMessage)
+        .where(TutorMessage.session_id == session.id)
+        .order_by(TutorMessage.id)
+    ).all()
+    history = [
+        {"role": message.role, "content": message.content}
+        for message in previous_messages[-8:]
+        if message.role in {"user", "assistant"}
+    ]
+    user_message = TutorMessage(
+        session_id=session.id,
+        role="user",
+        content=user_text,
+        citations_json=[],
+        created_at=now,
+    )
+    db.add(user_message)
+    db.commit()
+    db.refresh(user_message)
+
+    session_id = session.id
+    user_message_id = user_message.id
+    hits = companion.select_hits(
+        db,
+        unit,
+        intent=payload.intent,
+        message=user_text if payload.intent == "chat" else None,
+        section=payload.section,
+        limit=6,
+    )
+    citations = rag.citations_from_hits(hits)
+    model_messages = companion.build_messages(
+        unit,
+        intent=payload.intent,
+        section=payload.section,
+        message=user_text if payload.intent == "chat" else None,
+        hits=hits,
+        history=history,
+    )
+    config = llm.resolve_config(db, _settings(request))
+    session_factory = request.app.state.session_factory
+
+    async def event_stream() -> AsyncIterator[str]:
+        yield _sse(
+            "session",
+            {"session_id": session_id, "user_message_id": user_message_id},
+        )
+        yield _sse("citations", {"citations": citations})
+        full_text = ""
+        failed_message: str | None = None
+        if not hits:
+            full_text = "本章内容中没有找到依据，无法基于本地教材讲解这个问题。"
+            yield _sse("delta", {"text": full_text})
+        else:
+            try:
+                async for chunk in llm.stream_chat(
+                    config.base_url, config.model, model_messages
+                ):
+                    full_text += chunk
+                    yield _sse("delta", {"text": chunk})
+            except LlmError as exc:
+                failed_message = str(exc)
+            except Exception:
+                failed_message = "AI 陪学暂时不可用"
+
+        assistant_id: int | None = None
+        if full_text:
+            with session_factory() as save_db:
+                assistant = TutorMessage(
+                    session_id=session_id,
+                    role="assistant",
+                    content=full_text,
+                    citations_json=citations,
+                    created_at=utcnow(),
+                )
+                save_db.add(assistant)
+                save_db.flush()
+                assistant_id = assistant.id
+                saved_session = save_db.get(TutorSession, session_id)
+                if saved_session is not None:
+                    saved_session.updated_at = utcnow()
+                save_db.commit()
+            yield _sse(
+                "done",
+                {"message_id": assistant_id, "content": full_text, "citations": citations},
+            )
+        if failed_message:
+            yield _sse(
+                "error",
+                {
+                    "message": (
+                        f"{failed_message}。本章阅读与随堂测验不受影响，"
                         "请确认 LM Studio 已启动后重试。"
                     )
                 },
