@@ -1,18 +1,37 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { LessonPage } from './pages/LessonPage'
 import { ResourcesPage } from './pages/ResourcesPage'
 import { RoadmapPage } from './pages/RoadmapPage'
-import type { CurriculumData, UnitSummary } from './types'
+import type { CurriculumData, LessonDetail, UnitSummary } from './types'
 
-const progress = (total = 1, done = 0) => ({
-  total_units: total,
-  completed_units: done,
-  percent: total ? Math.round((done / total) * 100) : 0,
-  state: done === total && total > 0 ? 'done' : done > 0 ? 'in_progress' : 'not_started',
-})
+const progress = (
+  totalUnits = 1,
+  doneUnits = 0,
+  totalLessons = 0,
+  doneLessons = 0,
+) => {
+  const totalItems = totalUnits + totalLessons
+  const doneItems = doneUnits + doneLessons
+  return {
+    total_units: totalUnits,
+    completed_units: doneUnits,
+    total_lessons: totalLessons,
+    completed_lessons: doneLessons,
+    total_items: totalItems,
+    completed_items: doneItems,
+    percent: totalItems ? Math.round((doneItems / totalItems) * 100) : 0,
+    state:
+      doneItems === totalItems && totalItems > 0
+        ? 'done'
+        : doneItems > 0
+          ? 'in_progress'
+          : 'not_started',
+  }
+}
 
 const baseUnit: UnitSummary = {
   id: 'token-01-tokenizer',
@@ -55,7 +74,14 @@ const resourceA = {
   why: '理解 BPE 与词表训练。',
   tags: ['tokenizer', 'bpe'],
   stages: [{ id: 'foundation', title: 'Transformer 基础' }],
-  modules: [{ id: 'm02-tokenizer', title: 'Tokenizer：从文本到 token ID' }],
+  modules: [
+    {
+      id: 'm02-tokenizer',
+      title: 'Tokenizer：从文本到 token ID',
+      learning_mode: 'deep-unit',
+      href: '/units/token-01-tokenizer',
+    },
+  ],
 }
 
 const resourceB = {
@@ -68,7 +94,20 @@ const resourceB = {
   why: '从零训练小 LLM 的实践主线。',
   tags: ['minimind', 'pretrain'],
   stages: [{ id: 'foundation', title: 'Transformer 基础' }],
-  modules: [{ id: 'm02-tokenizer', title: 'Tokenizer：从文本到 token ID' }],
+  modules: [
+    {
+      id: 'm02-tokenizer',
+      title: 'Tokenizer：从文本到 token ID',
+      learning_mode: 'deep-unit',
+      href: '/units/token-01-tokenizer',
+    },
+    {
+      id: 'm01-pytorch-basics',
+      title: 'PyTorch 最小训练循环',
+      learning_mode: 'lesson',
+      href: '/lessons/m01-pytorch-basics',
+    },
+  ],
 }
 
 const curriculumData: CurriculumData = {
@@ -88,7 +127,7 @@ const curriculumData: CurriculumData = {
       goal: '建立张量、分词与注意力直觉。',
       outcomes: ['能写最小 PyTorch 训练循环', '能解释 tokenizer 与注意力'],
       est_weeks: 2,
-      progress: progress(2, 0),
+      progress: progress(1, 0, 1, 0),
       modules: [
         {
           id: 'm02-tokenizer',
@@ -107,6 +146,7 @@ const curriculumData: CurriculumData = {
           },
           units: [baseUnit],
           resources: [resourceA, resourceB],
+          lesson: null,
           progress: progress(1, 0),
           learning_mode: 'deep-unit',
         },
@@ -127,8 +167,19 @@ const curriculumData: CurriculumData = {
           },
           units: [],
           resources: [resourceB],
-          progress: progress(0, 0),
-          learning_mode: 'resource-practice',
+          lesson: {
+            id: 'm01-pytorch-basics',
+            module_id: 'm01-pytorch-basics',
+            title: 'PyTorch 最小训练循环：从张量到 optimizer.step',
+            summary: '不依赖高层 Trainer 的最小训练闭环。',
+            est_minutes: 25,
+            objectives: ['能独立写出训练循环'],
+            source_ids: ['minimind-repo'],
+            version: 1,
+            progress: { status: 'not_started', completed_at: null, updated_at: null },
+          },
+          progress: progress(0, 0, 1, 0),
+          learning_mode: 'lesson',
         },
       ],
     },
@@ -160,6 +211,7 @@ const curriculumData: CurriculumData = {
           },
           units: [lockedUnit],
           resources: [resourceB],
+          lesson: null,
           progress: progress(1, 0),
           learning_mode: 'deep-unit',
         },
@@ -180,6 +232,7 @@ const curriculumData: CurriculumData = {
           focus: '跑通训练循环和分词。',
           unit_ids: ['token-01-tokenizer'],
           resource_ids: ['pytorch-tutorials'],
+          lesson_ids: ['m01-pytorch-basics'],
           practice: '完成 toy 训练循环。',
           checkpoint: '能解释 BPE 压缩率。',
           stage: {
@@ -190,6 +243,16 @@ const curriculumData: CurriculumData = {
             order: 1,
           },
           units: [baseUnit],
+          lessons: [
+            {
+              id: 'm01-pytorch-basics',
+              module_id: 'm01-pytorch-basics',
+              title: 'PyTorch 最小训练循环：从张量到 optimizer.step',
+              summary: '不依赖高层 Trainer 的最小训练闭环。',
+              est_minutes: 25,
+              progress: { status: 'not_started', completed_at: null, updated_at: null },
+            },
+          ],
           resources: [
             {
               id: 'pytorch-tutorials',
@@ -213,16 +276,70 @@ const curriculumData: CurriculumData = {
     },
   ],
   default_plan: '10-week',
-  totals: { units: 2, completed_units: 0, stages: 2, modules: 3, resources: 2 },
+  totals: {
+    units: 2,
+    completed_units: 0,
+    lessons: 1,
+    completed_lessons: 0,
+    items: 3,
+    completed_items: 0,
+    stages: 2,
+    modules: 3,
+    resources: 2,
+  },
 }
 
-const fetchMock = vi.fn(async () => ({
+type MockResponse = { ok: boolean; json: () => Promise<unknown> }
+type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<MockResponse>
+
+const defaultFetch: FetchLike = async () => ({
   ok: true,
   json: async () => curriculumData,
-}))
+})
+
+const lessonDetail: LessonDetail = {
+  id: 'm01-pytorch-basics',
+  module_id: 'm01-pytorch-basics',
+  title: 'PyTorch 最小训练循环：从张量到 optimizer.step',
+  summary: '不依赖任何高层 Trainer 的最小训练闭环。',
+  est_minutes: 25,
+  objectives: ['能独立写出 forward → loss → backward → step 循环'],
+  source_ids: ['minimind-repo'],
+  version: 1,
+  content_md:
+    '## 本讲目标\n\n把训练循环跑通。\n\n## 动手示例\n\n```python\nprint("train step")\n```\n\n## 自测与参考答案\n\n答案。',
+  progress: { status: 'not_started', completed_at: null, updated_at: null },
+  stage: {
+    id: 'foundation',
+    title: '基础与 Transformer 直觉',
+    short_title: 'Transformer 基础',
+    icon: '🧱',
+    order: 1,
+  },
+  module: {
+    id: 'm01-pytorch-basics',
+    title: 'PyTorch 最小训练循环',
+    kind: 'practice',
+    summary: '手写 forward/loss/backward。',
+    est_minutes: 90,
+    outcomes: ['能写出最小训练循环'],
+    practice: {
+      title: '训练一个线性回归',
+      source: 'PyTorch 官方教程',
+      steps: ['拟合 y=2x+1'],
+      acceptance: '30 秒内 loss 下降',
+    },
+  },
+  resources: [resourceB],
+  prev_lesson: null,
+  next_lesson: { id: 'm08-block-swiglu', title: 'Transformer Block 与 SwiGLU' },
+}
+
+const fetchMock = vi.fn<FetchLike>(defaultFetch)
 
 beforeEach(() => {
-  fetchMock.mockClear()
+  fetchMock.mockReset()
+  fetchMock.mockImplementation(defaultFetch)
   vi.stubGlobal('fetch', fetchMock)
 })
 
@@ -249,7 +366,10 @@ describe('redesigned curriculum pages', () => {
     expect(screen.getByRole('heading', { name: 'Tokenizer：从文本到 token ID' })).toBeInTheDocument()
     expect(screen.getByText(/MiniMind 实践：跑通 MiniMind 分词与解码/)).toBeInTheDocument()
     expect(screen.getByText(/MiniMind 实践：训练一个线性回归/)).toBeInTheDocument()
-    expect(screen.getByText('资源 + 实践')).toBeInTheDocument()
+    expect(screen.getAllByText('站内讲义').length).toBeGreaterThan(0)
+    expect(
+      screen.getAllByRole('link', { name: /PyTorch 最小训练循环：从张量到 optimizer\.step/ })[0],
+    ).toHaveAttribute('href', '/lessons/m01-pytorch-basics')
     expect(
       screen.getAllByRole('link', { name: /Tokenizer：文本怎样变成 token/ })[0],
     ).toHaveAttribute('href', '/units/token-01-tokenizer')
@@ -270,6 +390,9 @@ describe('redesigned curriculum pages', () => {
       'https://huggingface.co/docs/tokenizers/index',
     )
     expect(screen.getByRole('link', { name: /MiniMind 主仓/ })).toBeInTheDocument()
+    expect(
+      screen.getAllByRole('link', { name: /Tokenizer：从文本到 token ID/ }).length,
+    ).toBeGreaterThan(0)
 
     fireEvent.click(screen.getByRole('button', { name: '现代架构' }))
     expect(
@@ -290,5 +413,59 @@ describe('redesigned curriculum pages', () => {
     expect(
       screen.queryByRole('link', { name: /Hugging Face Tokenizers 文档/ }),
     ).not.toBeInTheDocument()
+  })
+
+  it('renders an in-platform lesson and marks it complete', async () => {
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      const method = init?.method ?? 'GET'
+      if (url.includes('/api/lessons/m01-pytorch-basics/complete') && method === 'POST') {
+        return {
+          ok: true,
+          json: async () => ({
+            lesson_id: 'm01-pytorch-basics',
+            progress: {
+              status: 'done',
+              completed_at: '2026-12-23T03:00:00+00:00',
+              updated_at: '2026-12-23T03:00:00+00:00',
+            },
+          }),
+        }
+      }
+      if (url.includes('/api/lessons/m01-pytorch-basics')) {
+        return { ok: true, json: async () => lessonDetail }
+      }
+      return { ok: true, json: async () => curriculumData }
+    })
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/lessons/m01-pytorch-basics']}>
+          <Routes>
+            <Route path="/lessons/:lessonId" element={<LessonPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    expect(
+      await screen.findByRole('heading', {
+        name: 'PyTorch 最小训练循环：从张量到 optimizer.step',
+      }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('读完你应该能')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '本讲目标' })).toBeInTheDocument()
+    expect(screen.getByText(/站内讲义无需跳转外部网站/)).toBeInTheDocument()
+    expect(screen.getByText(/MiniMind 实践与验收/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Transformer Block 与 SwiGLU/ })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '读完了，标记完成' }))
+    await waitFor(() => {
+      const call = fetchMock.mock.calls.find(
+        ([url, init]) =>
+          String(url).includes('/api/lessons/m01-pytorch-basics/complete') &&
+          init?.method === 'POST',
+      )
+      expect(call).toBeTruthy()
+    })
   })
 })

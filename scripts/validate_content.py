@@ -132,6 +132,7 @@ class PlanWeekModel(BaseModel):
     focus: str
     unit_ids: list[str] = Field(default_factory=list)
     resource_ids: list[str] = Field(default_factory=list)
+    lesson_ids: list[str] = Field(default_factory=list)
     practice: str
     checkpoint: str
 
@@ -148,6 +149,17 @@ class PlansFileModel(BaseModel):
     updated_at: str
     default: str
     plans: list[StudyPlanModel] = Field(min_length=1)
+
+
+class LessonMetaModel(BaseModel):
+    id: str
+    module_id: str
+    title: str
+    summary: str
+    est_minutes: int = Field(ge=10)
+    objectives: list[str] = Field(min_length=1)
+    source_ids: list[str] = Field(default_factory=list)
+    version: int = 1
 
 
 def parse_front_matter(text: str) -> tuple[dict[str, Any], str]:
@@ -302,6 +314,9 @@ def validate() -> int:
             errors.append(f"{resource_path}: {exc}")
 
     module_ids: set[str] = set()
+    lesson_ids: set[str] = set()
+    lesson_modules: set[str] = set()
+    lesson_count = 0
     stage_ids: set[str] = set()
     mapped_units: dict[str, int] = {}
     module_count = 0
@@ -341,6 +356,52 @@ def validate() -> int:
                             )
         except (yaml.YAMLError, ValidationError) as exc:
             errors.append(f"{curriculum_path}: {exc}")
+
+    lesson_dir = CONTENT_DIR / "lessons"
+    if lesson_dir.exists():
+        for path in sorted(lesson_dir.glob("*.md")):
+            try:
+                raw_meta, body = parse_front_matter(path.read_text(encoding="utf-8"))
+                lesson = LessonMetaModel.model_validate(raw_meta)
+            except (ValueError, ValidationError) as exc:
+                errors.append(f"{path}: {exc}")
+                continue
+            lesson_count += 1
+            if lesson.id in lesson_ids:
+                errors.append(f"{path}: duplicated lesson id {lesson.id}")
+            lesson_ids.add(lesson.id)
+            if lesson.module_id in lesson_modules:
+                errors.append(f"{path}: duplicated lesson for module {lesson.module_id}")
+            lesson_modules.add(lesson.module_id)
+            if lesson.module_id not in module_ids:
+                errors.append(f"{path}: lesson references unknown module {lesson.module_id}")
+            for rid in lesson.source_ids:
+                if resource_ids and rid not in resource_ids:
+                    errors.append(f"{path}: lesson references unknown resource {rid}")
+            if len(body) < 1200:
+                errors.append(f"{path}: lesson body too short ({len(body)} < 1200 chars)")
+            if "```" not in body:
+                errors.append(f"{path}: lesson missing runnable code/example block")
+            if "## 自测与参考答案" not in body:
+                errors.append(f"{path}: lesson missing '## 自测与参考答案'")
+            if "## 延伸阅读" not in body:
+                errors.append(f"{path}: lesson missing '## 延伸阅读'")
+
+    if curriculum_path.exists():
+        try:
+            curriculum_for_lessons = CurriculumModel.model_validate(
+                yaml.safe_load(curriculum_path.read_text(encoding="utf-8")) or {}
+            )
+            for stage in curriculum_for_lessons.stages:
+                for module in stage.modules:
+                    if not module.unit_ids and module.id not in lesson_modules:
+                        errors.append(
+                            f"{lesson_dir}: module {module.id} has neither local units "
+                            "nor an in-platform lesson"
+                        )
+        except (yaml.YAMLError, ValidationError):
+            # Already reported when validating curriculum.yaml above.
+            pass
 
     if units:
         for uid in sorted(set(units) - set(mapped_units)):
@@ -386,6 +447,12 @@ def validate() -> int:
                                 f"{plan_path}: plan {plan.id} week {week.week} "
                                 f"references unknown resource {rid}"
                             )
+                    for lid in week.lesson_ids:
+                        if lid not in lesson_ids:
+                            errors.append(
+                                f"{plan_path}: plan {plan.id} week {week.week} "
+                                f"references unknown lesson {lid}"
+                            )
         except (yaml.YAMLError, ValidationError) as exc:
             errors.append(f"{plan_path}: {exc}")
 
@@ -399,7 +466,7 @@ def validate() -> int:
         "✅ content validation passed: "
         f"{len(units)} units, {len(seen_qids)} questions, {frontier_count} frontier items, "
         f"{stage_count} stages, {module_count} modules, "
-        f"{len(resource_ids)} resources, {plan_count} plans"
+        f"{len(resource_ids)} resources, {lesson_count} lessons, {plan_count} plans"
     )
     return 0
 

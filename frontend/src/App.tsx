@@ -5,6 +5,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { ExperimentsPage } from './pages/ExperimentsPage'
 import { LabDetailPage } from './pages/LabDetailPage'
 import { LabsPage } from './pages/LabsPage'
+import { LessonPage } from './pages/LessonPage'
 import { MistakesPage } from './pages/MistakesPage'
 import { ResourcesPage } from './pages/ResourcesPage'
 import { ReviewPage } from './pages/ReviewPage'
@@ -114,6 +115,7 @@ export default function App() {
           <Route path="/resources" element={<ResourcesPage />} />
           <Route path="/units" element={<UnitsPage />} />
           <Route path="/units/:slug" element={<UnitPage />} />
+          <Route path="/lessons/:lessonId" element={<LessonPage />} />
           <Route path="/review" element={<ReviewPage />} />
           <Route path="/mistakes" element={<MistakesPage />} />
           <Route path="/labs" element={<LabsPage />} />

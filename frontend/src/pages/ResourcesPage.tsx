@@ -139,17 +139,36 @@ export function ResourcesPage() {
                 <span>{resource.language === 'zh-CN' ? '中文' : 'EN'}</span>
                 <span>· {resource.license}</span>
               </div>
+              <div className="mt-2 text-base font-semibold text-slate-900 dark:text-slate-100">
+                {resource.title}
+              </div>
+              {resource.modules.some((module) => module.href) && (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  {resource.modules
+                    .filter((module) => module.href)
+                    .slice(0, 2)
+                    .map((module) => (
+                      <Link
+                        key={module.id}
+                        to={module.href ?? '#'}
+                        className="rounded-lg bg-sky-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-sky-500"
+                      >
+                        在平台内学习：{module.title} →
+                      </Link>
+                    ))}
+                </div>
+              )}
+              <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                {resource.why}
+              </p>
               <a
                 href={resource.url}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-2 text-base font-semibold text-sky-700 underline decoration-sky-300 underline-offset-2 hover:text-sky-600 dark:text-sky-300"
+                className="mt-2 text-xs text-slate-500 underline hover:text-sky-600 dark:text-slate-400"
               >
-                {resource.title} ↗
+                原文链接：{resource.title} ↗
               </a>
-              <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                {resource.why}
-              </p>
               <div className="mt-3 flex flex-wrap gap-1 text-[10px] text-slate-500">
                 {resource.tags.map((tag) => (
                   <span key={tag} className="rounded-full bg-slate-100 px-1.5 py-0.5 dark:bg-slate-800">

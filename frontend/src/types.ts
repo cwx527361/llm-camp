@@ -440,7 +440,12 @@ export interface ResourceBase {
 
 export interface CurriculumResource extends ResourceBase {
   stages: { id: string; title: string }[]
-  modules: { id: string; title: string }[]
+  modules: {
+    id: string
+    title: string
+    learning_mode?: string
+    href?: string | null
+  }[]
 }
 
 export interface CurriculumPractice {
@@ -453,8 +458,33 @@ export interface CurriculumPractice {
 export interface CurriculumProgress {
   total_units: number
   completed_units: number
+  total_lessons: number
+  completed_lessons: number
+  total_items: number
+  completed_items: number
   percent: number
   state: 'not_started' | 'in_progress' | 'done' | string
+}
+
+export interface LessonProgress {
+  status: 'not_started' | 'done' | string
+  completed_at: string | null
+  updated_at: string | null
+}
+
+export interface LessonSummary {
+  id: string
+  module_id: string
+  title: string
+  summary: string
+  est_minutes: number
+  progress: LessonProgress
+}
+
+export interface CurriculumLesson extends LessonSummary {
+  objectives: string[]
+  source_ids: string[]
+  version: number
 }
 
 export interface CurriculumModule {
@@ -469,8 +499,9 @@ export interface CurriculumModule {
   practice: CurriculumPractice
   units: UnitSummary[]
   resources: ResourceBase[]
+  lesson: CurriculumLesson | null
   progress: CurriculumProgress
-  learning_mode: 'deep-unit' | 'resource-practice' | string
+  learning_mode: 'deep-unit' | 'lesson' | 'resource-practice' | string
 }
 
 export interface CurriculumStage {
@@ -493,6 +524,7 @@ export interface PlanWeek {
   focus: string
   unit_ids: string[]
   resource_ids: string[]
+  lesson_ids: string[]
   practice: string
   checkpoint: string
   stage: {
@@ -504,6 +536,7 @@ export interface PlanWeek {
   } | null
   units: UnitSummary[]
   resources: ResourceBase[]
+  lessons: LessonSummary[]
 }
 
 export interface CurriculumPlan {
@@ -527,10 +560,46 @@ export interface CurriculumData {
   totals: {
     units: number
     completed_units: number
+    lessons: number
+    completed_lessons: number
+    items: number
+    completed_items: number
     stages: number
     modules: number
     resources: number
   }
+}
+
+export interface LessonDetail {
+  id: string
+  module_id: string
+  title: string
+  summary: string
+  est_minutes: number
+  objectives: string[]
+  source_ids: string[]
+  version: number
+  content_md: string
+  progress: LessonProgress
+  stage: {
+    id: string
+    title: string
+    short_title: string
+    icon: string
+    order: number
+  } | null
+  module: {
+    id: string
+    title: string
+    kind: string
+    summary: string
+    est_minutes: number
+    outcomes: string[]
+    practice: CurriculumPractice | null
+  } | null
+  resources: ResourceBase[]
+  prev_lesson: { id: string; title: string } | null
+  next_lesson: { id: string; title: string } | null
 }
 
 export const TRACK_LABELS: Record<string, string> = {

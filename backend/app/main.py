@@ -3,7 +3,16 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import content, curriculum, health, labs, learning, meta, tutor
+from app.api.routes import (
+    content,
+    curriculum,
+    health,
+    labs,
+    learning,
+    lessons,
+    meta,
+    tutor,
+)
 from app.api.routes import settings as settings_routes
 from app.core.config import Settings, get_settings
 from app.core.logging import setup_logging
@@ -53,6 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(labs.router, prefix="/api")
     app.include_router(tutor.router, prefix="/api")
     app.include_router(curriculum.router, prefix="/api")
+    app.include_router(lessons.router, prefix="/api")
     return app
 
 

@@ -142,6 +142,7 @@ function UnitLink({ unit }: { unit: UnitSummary }) {
 
 function ModuleCard({ module }: { module: CurriculumModule }) {
   const isResourceMode = module.learning_mode === 'resource-practice'
+  const isLessonMode = module.learning_mode === 'lesson' && module.lesson !== null
   const allLocked =
     module.units.length > 0 &&
     module.units.every((unit) => (unit.state ?? 'available') === 'locked')
@@ -150,6 +151,8 @@ function ModuleCard({ module }: { module: CurriculumModule }) {
       ? '已完成'
       : module.progress.state === 'in_progress'
         ? '进行中'
+        : isLessonMode
+          ? '站内讲义'
         : isResourceMode
           ? '资源 + 实践'
           : allLocked
@@ -160,6 +163,8 @@ function ModuleCard({ module }: { module: CurriculumModule }) {
       ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
       : module.progress.state === 'in_progress'
         ? 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200'
+        : isLessonMode
+          ? 'bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-200'
         : isResourceMode
           ? 'bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200'
           : allLocked
@@ -225,6 +230,24 @@ function ModuleCard({ module }: { module: CurriculumModule }) {
         </div>
       )}
 
+      {isLessonMode && module.lesson && (
+        <Link
+          to={`/lessons/${module.lesson.id}`}
+          className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-sky-200 bg-sky-50/70 p-3 transition hover:border-sky-400 dark:border-sky-900 dark:bg-sky-950/30"
+        >
+          <div className="min-w-0">
+            <div className="text-[11px] text-slate-500">
+              📖 站内讲义 · 约 {module.lesson.est_minutes} 分钟
+            </div>
+            <div className="mt-0.5 text-sm font-medium">{module.lesson.title}</div>
+            <div className="mt-0.5 text-xs text-slate-500">{module.lesson.summary}</div>
+          </div>
+          <span className="shrink-0 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-medium text-white">
+            {module.lesson.progress.status === 'done' ? '已读 ✓' : '开始学习 →'}
+          </span>
+        </Link>
+      )}
+
       <div className="mt-3 space-y-2">
         <ResourceDetails
           resources={module.resources}
@@ -268,10 +291,16 @@ function StageSection({ stage }: { stage: CurriculumStage }) {
               />
             </div>
             <div className="mt-1">
-              {stage.progress.total_units > 0
-                ? `${stage.progress.completed_units}/${stage.progress.total_units} 个单元 · ${stage.progress.percent}%`
+              {stage.progress.total_items > 0
+                ? `${stage.progress.completed_items}/${stage.progress.total_items} 学习项 · ${stage.progress.percent}%`
                 : '资源 + 实践阶段'}
             </div>
+            {stage.progress.total_lessons > 0 && (
+              <div className="mt-0.5 text-[11px] text-slate-400">
+                {stage.progress.completed_units}/{stage.progress.total_units} 单元 ·{' '}
+                {stage.progress.completed_lessons}/{stage.progress.total_lessons} 讲义
+              </div>
+            )}
           </div>
         </div>
         <ul className="mt-4 grid gap-1.5 text-xs text-slate-600 md:grid-cols-3 dark:text-slate-300">
@@ -386,6 +415,21 @@ function PlanWeekCard({ week }: { week: PlanWeek }) {
         </div>
       )}
 
+      {week.lessons.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {week.lessons.map((lesson) => (
+            <Link
+              key={lesson.id}
+              to={`/lessons/${lesson.id}`}
+              className="rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[11px] text-teal-800 hover:border-teal-400 dark:border-teal-900 dark:bg-teal-950 dark:text-teal-200"
+            >
+              📖 {lesson.progress.status === 'done' ? '✓ ' : ''}
+              {lesson.title}
+            </Link>
+          ))}
+        </div>
+      )}
+
       <div className="mt-3 space-y-1.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
         <div>
           <span className="font-semibold text-violet-700 dark:text-violet-300">实践：</span>
@@ -432,8 +476,8 @@ export function RoadmapPage() {
   }
 
   const overallPercent =
-    data.totals.units > 0
-      ? Math.round((data.totals.completed_units / data.totals.units) * 100)
+    data.totals.items > 0
+      ? Math.round((data.totals.completed_items / data.totals.items) * 100)
       : 0
 
   return (
@@ -470,14 +514,17 @@ export function RoadmapPage() {
             <div className="flex justify-between text-sm">
               <span className="font-medium">总进度</span>
               <span className="text-slate-500">
-                {data.totals.completed_units}/{data.totals.units} 单元 ·{' '}
-                {overallPercent}%
+                {data.totals.completed_items}/{data.totals.items} 学习项 · {overallPercent}%
               </span>
             </div>
             <div className="mt-2">
               <ProgressBar percent={overallPercent} tone="emerald" />
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-2 text-center text-xs sm:grid-cols-4">
+            <div className="mt-1.5 text-xs text-slate-500">
+              {data.totals.completed_units}/{data.totals.units} 个深度单元 ·{' '}
+              {data.totals.completed_lessons}/{data.totals.lessons} 篇站内讲义
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2 text-center text-xs sm:grid-cols-5">
               <div className="rounded-lg bg-white/70 p-2 dark:bg-slate-900/60">
                 <div className="text-base font-semibold">{data.estimated_weeks} 周</div>
                 <div className="text-slate-500">建议周期</div>
@@ -489,6 +536,10 @@ export function RoadmapPage() {
               <div className="rounded-lg bg-white/70 p-2 dark:bg-slate-900/60">
                 <div className="text-base font-semibold">{data.totals.modules}</div>
                 <div className="text-slate-500">学习模块</div>
+              </div>
+              <div className="rounded-lg bg-white/70 p-2 dark:bg-slate-900/60">
+                <div className="text-base font-semibold">{data.totals.lessons}</div>
+                <div className="text-slate-500">站内讲义</div>
               </div>
               <div className="rounded-lg bg-white/70 p-2 dark:bg-slate-900/60">
                 <div className="text-base font-semibold">{data.totals.resources}</div>
