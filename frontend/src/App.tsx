@@ -5,6 +5,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { ExperimentsPage } from './pages/ExperimentsPage'
 import { LabDetailPage } from './pages/LabDetailPage'
 import { LabsPage } from './pages/LabsPage'
+import { KnowledgePage } from './pages/KnowledgePage'
 import { LessonPage } from './pages/LessonPage'
 import { MistakesPage } from './pages/MistakesPage'
 import { ResourcesPage } from './pages/ResourcesPage'
@@ -23,6 +24,7 @@ const NAV: NavItem[] = [
   { to: '/', label: '仪表盘', end: true },
   { to: '/spaces', label: '学习空间' },
   { to: '/roadmap', label: '学习路线' },
+  { to: '/knowledge', label: '知识库' },
   { to: '/resources', label: '资源库' },
   { to: '/units', label: '单元' },
   { to: '/review', label: '复习' },
@@ -118,6 +120,7 @@ export default function App() {
           <Route path="/spaces" element={<SpacesPage />} />
           <Route path="/spaces/:spaceId" element={<SpaceDetailPage />} />
           <Route path="/resources" element={<ResourcesPage />} />
+          <Route path="/knowledge" element={<KnowledgePage />} />
           <Route path="/units" element={<UnitsPage />} />
           <Route path="/units/:slug" element={<UnitPage />} />
           <Route path="/lessons/:lessonId" element={<LessonPage />} />

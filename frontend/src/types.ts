@@ -694,6 +694,39 @@ export interface SpacesResponse {
   frameworks_total: number
 }
 
+export interface KnowledgeNoteSummary {
+  id: string
+  title: string
+  tags: string[]
+  source_refs: string[]
+  excerpt: string
+  created_at: string | null
+  updated_at: string | null
+}
+
+export interface KnowledgeOutgoingLink {
+  raw_title: string
+  to_note_id: string | null
+  resolved: boolean
+}
+
+export interface KnowledgeBacklink {
+  id: string
+  title: string
+}
+
+export interface KnowledgeNoteDetail extends KnowledgeNoteSummary {
+  content_md: string
+  links: KnowledgeOutgoingLink[]
+  backlinks: KnowledgeBacklink[]
+}
+
+export interface KnowledgeListResponse {
+  items: KnowledgeNoteSummary[]
+  total: number
+  tags: string[]
+}
+
 export const TRACK_LABELS: Record<string, string> = {
   tool: '工具线 · Transformers 实战',
   principle: '原理线 · 现代 LLM 组件',

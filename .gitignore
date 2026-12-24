@@ -18,6 +18,10 @@ data/
 *.db
 *.sqlite3
 
+# Personal knowledge vault (local-only; only README is tracked)
+vault/notes/
+vault/experience/
+
 # IDE / OS
 .DS_Store
 .idea/

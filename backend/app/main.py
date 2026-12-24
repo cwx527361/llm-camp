@@ -7,6 +7,7 @@ from app.api.routes import (
     content,
     curriculum,
     health,
+    knowledge,
     labs,
     learning,
     lessons,
@@ -20,6 +21,7 @@ from app.core.logging import setup_logging
 from app.db.migrate import run_migrations
 from app.db.session import build_engine, build_session_factory
 from app.services.content_sync import sync_content
+from app.services.knowledge import sync_vault
 from app.services.rag import reindex_rag
 
 
@@ -37,6 +39,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         with session_factory() as session:
             sync_content(session, settings.content_dir)
             reindex_rag(session, settings.content_dir)
+            sync_vault(session, settings.vault_dir)
             session.commit()
         yield
         engine.dispose()
@@ -65,6 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(curriculum.router, prefix="/api")
     app.include_router(lessons.router, prefix="/api")
     app.include_router(spaces.router, prefix="/api")
+    app.include_router(knowledge.router, prefix="/api")
     return app
 
 

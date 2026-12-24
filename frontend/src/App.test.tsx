@@ -245,6 +245,7 @@ describe('App shell', () => {
     expect(screen.getAllByText('llm-camp').length).toBeGreaterThan(0)
     expect(screen.getByText('学习空间')).toBeInTheDocument()
     expect(screen.getByText('学习路线')).toBeInTheDocument()
+    expect(screen.getByText('知识库')).toBeInTheDocument()
     expect(screen.getByText('资源库')).toBeInTheDocument()
     expect(screen.getByText('错题本')).toBeInTheDocument()
     expect(screen.getByText('设置')).toBeInTheDocument()

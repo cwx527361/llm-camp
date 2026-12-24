@@ -1,0 +1,481 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo, useState } from 'react'
+import { apiDelete, apiGet, apiPost, apiPut, formatDate } from '../api'
+import { Markdown } from '../components/Markdown'
+import type {
+  KnowledgeListResponse,
+  KnowledgeNoteDetail,
+  KnowledgeNoteSummary,
+} from '../types'
+
+function splitList(value: string): string[] {
+  return value
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
+function noteQueryKey(query: string, tag: string) {
+  return ['knowledge-notes', query, tag] as const
+}
+
+export function KnowledgePage() {
+  const queryClient = useQueryClient()
+  const [query, setQuery] = useState('')
+  const [tagFilter, setTagFilter] = useState('')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [draftTitle, setDraftTitle] = useState('')
+  const [draftContent, setDraftContent] = useState('')
+  const [draftTags, setDraftTags] = useState('')
+  const [draftRefs, setDraftRefs] = useState('')
+
+  const listQuery = useQuery<KnowledgeListResponse>({
+    queryKey: noteQueryKey(query, tagFilter),
+    queryFn: () => {
+      const params = new URLSearchParams()
+      if (query.trim()) params.set('q', query.trim())
+      if (tagFilter) params.set('tag', tagFilter)
+      const suffix = params.toString()
+      return apiGet(`/api/knowledge/notes${suffix ? `?${suffix}` : ''}`)
+    },
+  })
+
+  const detailQuery = useQuery<KnowledgeNoteDetail>({
+    queryKey: ['knowledge-note', selectedId],
+    queryFn: () => apiGet(`/api/knowledge/notes/${selectedId}`),
+    enabled: Boolean(selectedId),
+  })
+
+  const notes = useMemo(() => listQuery.data?.items ?? [], [listQuery.data])
+  const detail = detailQuery.data ?? null
+
+  useEffect(() => {
+    if (!selectedId && notes.length > 0) setSelectedId(notes[0].id)
+  }, [notes, selectedId])
+
+  useEffect(() => {
+    if (!detail) return
+    setDraftTitle(detail.title)
+    setDraftContent(detail.content_md)
+    setDraftTags(detail.tags.join(', '))
+    setDraftRefs(detail.source_refs.join(', '))
+  }, [detail])
+
+  const invalidateKnowledge = () => {
+    void queryClient.invalidateQueries({ queryKey: ['knowledge-notes'] })
+    void queryClient.invalidateQueries({ queryKey: ['knowledge-note'] })
+  }
+
+  const createMutation = useMutation({
+    mutationFn: () =>
+      apiPost<KnowledgeNoteDetail>('/api/knowledge/notes', {
+        title: '未命名笔记',
+        content_md: '',
+        tags: [],
+        source_refs: [],
+      }),
+    onSuccess: (created) => {
+      setSelectedId(created.id)
+      queryClient.setQueryData(['knowledge-note', created.id], created)
+      void queryClient.invalidateQueries({ queryKey: ['knowledge-notes'] })
+    },
+  })
+
+  const saveMutation = useMutation({
+    mutationFn: () => {
+      if (!selectedId) throw new Error('没有选中的笔记')
+      return apiPut<KnowledgeNoteDetail>(`/api/knowledge/notes/${selectedId}`, {
+        title: draftTitle,
+        content_md: draftContent,
+        tags: splitList(draftTags),
+        source_refs: splitList(draftRefs),
+      })
+    },
+    onSuccess: (updated) => {
+      queryClient.setQueryData(['knowledge-note', updated.id], updated)
+      invalidateKnowledge()
+    },
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (noteId: string) => apiDelete(`/api/knowledge/notes/${noteId}`),
+    onSuccess: (_result, deletedId) => {
+      queryClient.setQueriesData<KnowledgeListResponse>(
+        { queryKey: ['knowledge-notes'] },
+        (old) =>
+          old
+            ? {
+                ...old,
+                items: old.items.filter((item) => item.id !== deletedId),
+                total: Math.max(0, old.total - 1),
+              }
+            : old,
+      )
+      setSelectedId(null)
+      invalidateKnowledge()
+    },
+  })
+
+  const dirty =
+    detail !== null &&
+    (draftTitle !== detail.title ||
+      draftContent !== detail.content_md ||
+      draftTags !== detail.tags.join(', ') ||
+      draftRefs !== detail.source_refs.join(', '))
+
+  const selectNote = (noteId: string) => {
+    saveMutation.reset()
+    deleteMutation.reset()
+    setSelectedId(noteId)
+  }
+
+  const requestDelete = () => {
+    if (!detail) return
+    const confirmed = window.confirm(`确定删除笔记「${detail.title}」吗？文件也会从 vault/notes 删除。`)
+    if (confirmed) deleteMutation.mutate(detail.id)
+  }
+
+  const mutationError = createMutation.error || saveMutation.error || deleteMutation.error
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-5 p-6 lg:p-8">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div className="text-xs font-medium uppercase tracking-wide text-violet-700 dark:text-violet-300">
+            Personal Knowledge Vault · Markdown + Wiki Links
+          </div>
+          <h1 className="mt-1 text-2xl font-bold">知识库</h1>
+          <p className="mt-1 max-w-3xl text-sm text-slate-500">
+            本地 Markdown 文件为真源，SQLite 做索引：用原子笔记沉淀概念与经验，用{' '}
+            <code className="rounded bg-slate-100 px-1 text-xs dark:bg-slate-800">[[标题]]</code>{' '}
+            把知识连接起来。笔记文件保存在本机 <code>vault/notes/</code>，默认不进入公共 Git。
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={createMutation.isPending}
+          onClick={() => createMutation.mutate()}
+          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900"
+        >
+          {createMutation.isPending ? '创建中…' : '＋ 新建笔记'}
+        </button>
+      </header>
+
+      {mutationError && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+          操作失败：{mutationError instanceof Error ? mutationError.message : '未知错误'}
+        </div>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
+        <aside className="space-y-3">
+          <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+            <label htmlFor="knowledge-search" className="text-xs font-medium text-slate-500">
+              搜索标题、正文或标签
+            </label>
+            <input
+              id="knowledge-search"
+              aria-label="搜索笔记"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="搜索笔记…"
+              className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-950"
+            />
+            {(listQuery.data?.tags.length ?? 0) > 0 && (
+              <div className="mt-2.5">
+                <div className="text-[11px] text-slate-500">标签</div>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setTagFilter('')}
+                    className={`rounded-full border px-2 py-0.5 text-[11px] ${
+                      tagFilter === ''
+                        ? 'border-violet-500 bg-violet-600 text-white'
+                        : 'border-slate-300 hover:border-violet-400 dark:border-slate-700'
+                    }`}
+                  >
+                    全部
+                  </button>
+                  {listQuery.data?.tags.map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      aria-label={`标签 ${tag}`}
+                      onClick={() => setTagFilter(tagFilter === tag ? '' : tag)}
+                      className={`rounded-full border px-2 py-0.5 text-[11px] ${
+                        tagFilter === tag
+                          ? 'border-violet-500 bg-violet-600 text-white'
+                          : 'border-slate-300 hover:border-violet-400 dark:border-slate-700'
+                      }`}
+                    >
+                      #{tag}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2 text-xs text-slate-500 dark:border-slate-800">
+              <span>笔记</span>
+              <span>{listQuery.data?.total ?? 0} 篇</span>
+            </div>
+            {listQuery.isLoading ? (
+              <div className="p-4 text-sm text-slate-500">正在加载笔记…</div>
+            ) : listQuery.error ? (
+              <div className="p-4 text-sm text-red-600 dark:text-red-400">
+                加载失败：{listQuery.error instanceof Error ? listQuery.error.message : '未知错误'}
+              </div>
+            ) : notes.length === 0 ? (
+              <div className="p-4 text-xs leading-relaxed text-slate-500">
+                {query || tagFilter
+                  ? '没有匹配的笔记，试试清除搜索或标签过滤。'
+                  : '还没有笔记。点右上角「新建笔记」开始第一条原子笔记。'}
+              </div>
+            ) : (
+              <ul className="max-h-[32rem] divide-y divide-slate-100 overflow-auto dark:divide-slate-800">
+                {notes.map((note: KnowledgeNoteSummary) => (
+                  <li key={note.id}>
+                    <button
+                      type="button"
+                      onClick={() => selectNote(note.id)}
+                      className={`block w-full px-3 py-2.5 text-left transition ${
+                        selectedId === note.id
+                          ? 'bg-sky-50 dark:bg-sky-950/30'
+                          : 'hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-sm font-medium">{note.title}</span>
+                        <span className="shrink-0 text-[10px] text-slate-400">
+                          {formatDate(note.updated_at)}
+                        </span>
+                      </div>
+                      {note.excerpt && (
+                        <div className="mt-0.5 line-clamp-2 text-[11px] text-slate-500">
+                          {note.excerpt}
+                        </div>
+                      )}
+                      {note.tags.length > 0 && (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {note.tags.map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500 dark:bg-slate-800"
+                            >
+                              #{tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-dashed border-slate-300 p-3 text-[11px] leading-relaxed text-slate-500 dark:border-slate-700">
+            <div className="font-medium text-slate-600 dark:text-slate-300">链接语法</div>
+            <div className="mt-1">
+              <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">[[注意力机制]]</code>{' '}
+              链接到同名笔记；支持{' '}
+              <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">[[标题|别名]]</code> 与{' '}
+              <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">[[标题#小节]]</code>。
+            </div>
+          </div>
+        </aside>
+
+        <main className="min-w-0 space-y-4">
+          {selectedId === null ? (
+            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
+              <div className="text-4xl">📚</div>
+              <h2 className="mt-3 text-lg font-semibold">把学到的、做过的，沉淀成自己的知识</h2>
+              <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-slate-500">
+                建议一条笔记只讲清一个概念或一段经验：先在正文写下自己的理解，再用{' '}
+                <code className="rounded bg-slate-100 px-1 text-xs dark:bg-slate-800">[[标题]]</code>{' '}
+                连接到相关笔记；也可以记录来源引用，例如 unit:token-01-tokenizer。
+              </p>
+              <button
+                type="button"
+                onClick={() => createMutation.mutate()}
+                disabled={createMutation.isPending}
+                className="mt-4 rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:opacity-50"
+              >
+                新建第一条笔记
+              </button>
+            </div>
+          ) : detailQuery.isLoading && !detail ? (
+            <div className="rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">
+              正在打开笔记…
+            </div>
+          ) : detailQuery.error && !detail ? (
+            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+              无法打开笔记：{detailQuery.error instanceof Error ? detailQuery.error.message : '未知错误'}
+            </div>
+          ) : detail ? (
+            <>
+              <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <label htmlFor="note-title" className="text-[11px] text-slate-500">
+                      标题
+                    </label>
+                    <input
+                      id="note-title"
+                      aria-label="笔记标题"
+                      value={draftTitle}
+                      onChange={(event) => setDraftTitle(event.target.value)}
+                      className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-lg font-semibold outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-950"
+                    />
+                  </div>
+                  <span className="mt-5 shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500 dark:bg-slate-800">
+                    {detail.id}
+                  </span>
+                </div>
+                <div className="mt-3 grid gap-3 md:grid-cols-2">
+                  <div>
+                    <label htmlFor="note-tags" className="text-[11px] text-slate-500">
+                      标签（逗号分隔）
+                    </label>
+                    <input
+                      id="note-tags"
+                      aria-label="标签"
+                      value={draftTags}
+                      onChange={(event) => setDraftTags(event.target.value)}
+                      placeholder="attention, softmax"
+                      className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-950"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="note-refs" className="text-[11px] text-slate-500">
+                      来源引用（逗号分隔，可选）
+                    </label>
+                    <input
+                      id="note-refs"
+                      aria-label="来源引用"
+                      value={draftRefs}
+                      onChange={(event) => setDraftRefs(event.target.value)}
+                      placeholder="unit:attn-01-softmax, lesson:m01-pytorch-basics"
+                      className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-950"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-3 grid gap-3 xl:grid-cols-2">
+                  <div>
+                    <label htmlFor="note-content" className="text-[11px] text-slate-500">
+                      正文（Markdown，支持 LaTeX 与 [[wiki link]]）
+                    </label>
+                    <textarea
+                      id="note-content"
+                      aria-label="笔记正文"
+                      value={draftContent}
+                      onChange={(event) => setDraftContent(event.target.value)}
+                      rows={16}
+                      placeholder="写下一个概念、一段经验或一个待验证的问题…"
+                      className="mt-0.5 w-full resize-y rounded-lg border border-slate-300 bg-white p-3 font-mono text-sm leading-relaxed outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-950"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[11px] text-slate-500">预览</div>
+                    <div className="mt-0.5 min-h-64 rounded-lg border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-700 dark:bg-slate-950/40">
+                      {draftContent.trim() ? (
+                        <Markdown>{draftContent}</Markdown>
+                      ) : (
+                        <div className="text-xs text-slate-400">正文预览会显示在这里。</div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+                  <div className="text-[11px] text-slate-400">
+                    创建于 {formatDate(detail.created_at)} · 更新于 {formatDate(detail.updated_at)}
+                    {dirty && <span className="ml-2 text-amber-600 dark:text-amber-400">有未保存修改</span>}
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={deleteMutation.isPending}
+                      onClick={requestDelete}
+                      className="rounded-lg border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/30"
+                    >
+                      {deleteMutation.isPending ? '删除中…' : '删除笔记'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!dirty || saveMutation.isPending}
+                      onClick={() => saveMutation.mutate()}
+                      className="rounded-lg bg-sky-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {saveMutation.isPending ? '保存中…' : '保存笔记'}
+                    </button>
+                  </div>
+                </div>
+              </section>
+
+              <section className="grid gap-3 md:grid-cols-2">
+                <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                  <h2 className="text-sm font-semibold">引用 / 出链（{detail.links.length}）</h2>
+                  {detail.links.length === 0 ? (
+                    <p className="mt-1.5 text-xs text-slate-500">正文里还没有 [[wiki link]]。</p>
+                  ) : (
+                    <ul className="mt-2 flex flex-wrap gap-1.5">
+                      {detail.links.map((link) =>
+                        link.resolved && link.to_note_id ? (
+                          <li key={`${link.to_note_id}-${link.raw_title}`}>
+                            <button
+                              type="button"
+                              onClick={() => selectNote(link.to_note_id as string)}
+                              className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs text-sky-800 hover:border-sky-400 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-200"
+                            >
+                              [[{link.raw_title}]]
+                            </button>
+                          </li>
+                        ) : (
+                          <li
+                            key={`unresolved-${link.raw_title}`}
+                            title="还没有同名笔记；创建后会形成双向链接"
+                          >
+                            <span className="rounded-full border border-dashed border-amber-300 px-2.5 py-0.5 text-xs text-amber-700 dark:border-amber-800 dark:text-amber-300">
+                              [[{link.raw_title}]] 未解析
+                            </span>
+                          </li>
+                        ),
+                      )}
+                    </ul>
+                  )}
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                  <h2 className="text-sm font-semibold">反向链接（{detail.backlinks.length}）</h2>
+                  {detail.backlinks.length === 0 ? (
+                    <p className="mt-1.5 text-xs text-slate-500">
+                      还没有其他笔记链接到这里。在别的笔记里写 [[{detail.title}]] 试试。
+                    </p>
+                  ) : (
+                    <ul className="mt-2 flex flex-wrap gap-1.5">
+                      {detail.backlinks.map((link) => (
+                        <li key={link.id}>
+                          <button
+                            type="button"
+                            aria-label={`打开反向链接：${link.title}`}
+                            onClick={() => selectNote(link.id)}
+                            className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-0.5 text-xs text-violet-800 hover:border-violet-400 dark:border-violet-900 dark:bg-violet-950 dark:text-violet-200"
+                          >
+                            ← {link.title}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </section>
+            </>
+          ) : null}
+        </main>
+      </div>
+    </div>
+  )
+}

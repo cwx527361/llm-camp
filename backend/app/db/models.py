@@ -239,3 +239,29 @@ class LessonProgress(Base):
         DateTime(timezone=True), nullable=True
     )
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class KnowledgeNote(Base):
+    __tablename__ = "knowledge_notes"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    title: Mapped[str] = mapped_column(String(240))
+    content_md: Mapped[str] = mapped_column(Text, default="")
+    tags: Mapped[list[str]] = mapped_column(JSON, default=list)
+    source_refs: Mapped[list[str]] = mapped_column(JSON, default=list)
+    content_hash: Mapped[str] = mapped_column(String(64), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class KnowledgeLink(Base):
+    __tablename__ = "knowledge_links"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    from_note_id: Mapped[str] = mapped_column(
+        ForeignKey("knowledge_notes.id", ondelete="CASCADE"), index=True
+    )
+    to_note_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, index=True
+    )
+    raw_title: Mapped[str] = mapped_column(String(240), default="")

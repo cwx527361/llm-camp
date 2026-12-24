@@ -12,6 +12,7 @@ def client(tmp_path) -> Iterator[TestClient]:
     settings = Settings(
         _env_file=None,
         data_dir=tmp_path,
+        vault_dir=tmp_path / "vault",
         db_url=f"sqlite:///{tmp_path / 'test.db'}",
         log_level="WARNING",
     )
