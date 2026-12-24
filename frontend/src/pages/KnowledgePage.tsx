@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { apiDelete, apiGet, apiPost, apiPut, formatDate } from '../api'
+import { Icon } from '../components/Icon'
 import { Markdown } from '../components/Markdown'
 import type {
   KnowledgeListResponse,
@@ -290,7 +291,9 @@ export function KnowledgePage() {
         <main className="min-w-0 space-y-4">
           {selectedId === null ? (
             <div className="rounded-xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-              <div className="text-4xl">📚</div>
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-300">
+                <Icon name="book" size={32} />
+              </div>
               <h2 className="mt-3 text-lg font-semibold">把学到的、做过的，沉淀成自己的知识</h2>
               <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-slate-500">
                 建议一条笔记只讲清一个概念或一段经验：先在正文写下自己的理解，再用{' '}

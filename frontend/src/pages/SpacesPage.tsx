@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { apiGet } from '../api'
+import { Icon } from '../components/Icon'
 import type { LearningSpace, SpacesResponse } from '../types'
 
 const KIND_LABEL: Record<string, string> = {
@@ -27,7 +28,9 @@ function SpaceCard({ space }: { space: LearningSpace }) {
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-xl ring-1 ring-slate-200 dark:bg-slate-950 dark:ring-slate-800">
-            {space.icon}
+            <span className="text-sky-600 dark:text-sky-300">
+              <Icon name={space.icon} size={24} />
+            </span>
           </div>
           <div>
             <h2 className="text-lg font-semibold">{space.name}</h2>
@@ -60,7 +63,9 @@ function SpaceCard({ space }: { space: LearningSpace }) {
         <ul className="mt-2.5 space-y-1 text-xs text-slate-600 dark:text-slate-300">
           {space.outcomes.slice(0, 2).map((outcome) => (
             <li key={outcome} className="flex gap-1.5">
-              <span className="shrink-0 text-sky-500">✓</span>
+              <span className="shrink-0 text-sky-500">
+                <Icon name="check" size={14} />
+              </span>
               <span>{outcome}</span>
             </li>
           ))}
@@ -111,7 +116,10 @@ function SpaceCard({ space }: { space: LearningSpace }) {
               key={item.id}
               className="rounded-full border border-slate-200 px-2 py-0.5 dark:border-slate-700"
             >
-              {item.icon} {item.name}
+              <span className="inline-flex items-center gap-1">
+                <Icon name={item.icon} size={13} className="text-sky-600 dark:text-sky-300" />
+                {item.name}
+              </span>
             </span>
           ))}
         </div>

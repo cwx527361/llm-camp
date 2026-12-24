@@ -1,7 +1,7 @@
 id: llm-core
 kind: core
 name: "LLM 核心"
-icon: "🧠"
+icon: "core"
 order: 1
 status: active
 tagline: "从 Transformer 直觉到预训练、SFT/LoRA、对齐与推理；用 MiniMind 把模型训练链路跑通。"
@@ -33,4 +33,3 @@ lanes:
       - "能把失败排查过程写成工程复盘与经验卡"
 toolkit_refs: [pytorch, transformers, tokenizers, minimind, uv, pytest, ruff, mypy]
 curriculum_source: "curriculum.yaml"
-

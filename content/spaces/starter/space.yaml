@@ -1,7 +1,7 @@
 id: starter
 kind: bridge
 name: "0 起点桥接"
-icon: "🚀"
+icon: "sprout"
 order: 0
 status: planned
 tagline: "从会用电脑到能开始学工程：补上环境、Python、Git、JSON/HTTP 与学习方法的最小底座。"
@@ -32,4 +32,3 @@ lanes:
       - "能把一个脚本整理成带 README、测试与提交记录的小项目"
       - "能按清单排查“环境装了但跑不起来”的常见问题"
 toolkit_refs: [python, uv, git, markdown, json-schema, lmstudio-openai-api]
-

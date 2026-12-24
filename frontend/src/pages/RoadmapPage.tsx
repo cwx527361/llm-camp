@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiGet } from '../api'
+import { Icon } from '../components/Icon'
 import type {
   CurriculumData,
   CurriculumModule,
@@ -89,8 +90,9 @@ function PracticeBlock({ module }: { module: CurriculumModule }) {
   const practice = module.practice
   return (
     <div className="rounded-lg border border-violet-100 bg-violet-50/50 p-3 text-xs dark:border-violet-950 dark:bg-violet-950/20">
-      <div className="font-semibold text-violet-900 dark:text-violet-200">
-        🛠 MiniMind 实践：{practice.title}
+      <div className="flex items-center gap-1.5 font-semibold text-violet-900 dark:text-violet-200">
+        <Icon name="terminal" size={15} />
+        MiniMind 实践：{practice.title}
       </div>
       <div className="mt-0.5 text-[11px] text-slate-500">来源：{practice.source}</div>
       <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
@@ -98,8 +100,9 @@ function PracticeBlock({ module }: { module: CurriculumModule }) {
           <li key={step}>{step}</li>
         ))}
       </ol>
-      <div className="mt-1.5 text-[11px] text-emerald-700 dark:text-emerald-300">
-        ✓ 验收：{practice.acceptance}
+      <div className="mt-1.5 flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-300">
+        <Icon name="check-circle" size={13} />
+        验收：{practice.acceptance}
       </div>
     </div>
   )
@@ -205,7 +208,9 @@ function ModuleCard({ module }: { module: CurriculumModule }) {
         <ul className="mt-2 space-y-1 text-xs text-slate-600 dark:text-slate-300">
           {module.outcomes.map((outcome) => (
             <li key={outcome} className="flex gap-1.5">
-              <span className="shrink-0 text-sky-500">✓</span>
+              <span className="shrink-0 text-sky-500">
+                <Icon name="check" size={14} />
+              </span>
               <span>{outcome}</span>
             </li>
           ))}
@@ -236,14 +241,21 @@ function ModuleCard({ module }: { module: CurriculumModule }) {
           className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-sky-200 bg-sky-50/70 p-3 transition hover:border-sky-400 dark:border-sky-900 dark:bg-sky-950/30"
         >
           <div className="min-w-0">
-            <div className="text-[11px] text-slate-500">
-              📖 站内讲义 · 约 {module.lesson.est_minutes} 分钟
+            <div className="flex items-center gap-1 text-[11px] text-slate-500">
+              <Icon name="book" size={13} />
+              站内讲义 · 约 {module.lesson.est_minutes} 分钟
             </div>
             <div className="mt-0.5 text-sm font-medium">{module.lesson.title}</div>
             <div className="mt-0.5 text-xs text-slate-500">{module.lesson.summary}</div>
           </div>
           <span className="shrink-0 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-medium text-white">
-            {module.lesson.progress.status === 'done' ? '已读 ✓' : '开始学习 →'}
+            {module.lesson.progress.status === 'done' ? (
+              <span className="inline-flex items-center gap-1">
+                已读 <Icon name="check" size={13} />
+              </span>
+            ) : (
+              '开始学习 →'
+            )}
           </span>
         </Link>
       )}
@@ -266,7 +278,7 @@ function StageSection({ stage }: { stage: CurriculumStage }) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-xl shadow-sm ring-1 ring-slate-200 dark:bg-slate-950 dark:ring-slate-800">
-              {stage.icon || stage.order}
+              <Icon name={stage.icon || 'spark'} size={24} className="text-sky-600 dark:text-sky-300" />
             </div>
             <div>
               <div className="text-xs text-slate-500">
@@ -382,8 +394,9 @@ function PlanWeekCard({ week }: { week: PlanWeek }) {
           第 {week.week} 周
         </span>
         {week.stage && (
-          <span>
-            {week.stage.icon} {week.stage.short_title}
+          <span className="inline-flex items-center gap-1">
+            <Icon name={week.stage.icon} size={13} />
+            {week.stage.short_title}
           </span>
         )}
       </div>
@@ -399,7 +412,10 @@ function PlanWeekCard({ week }: { week: PlanWeek }) {
                 key={unit.id}
                 className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500 dark:bg-slate-800"
               >
-                🔒 {unit.title}
+                <span className="inline-flex items-center gap-1">
+                  <Icon name="lock" size={11} />
+                  {unit.title}
+                </span>
               </span>
             ) : (
               <Link
@@ -407,8 +423,10 @@ function PlanWeekCard({ week }: { week: PlanWeek }) {
                 to={`/units/${unit.slug}`}
                 className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] text-sky-800 hover:border-sky-400 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-200"
               >
-                {state === 'done' ? '✓ ' : ''}
-                {unit.title}
+                <span className="inline-flex items-center gap-1">
+                  {state === 'done' && <Icon name="check" size={11} />}
+                  {unit.title}
+                </span>
               </Link>
             )
           })}
@@ -423,8 +441,11 @@ function PlanWeekCard({ week }: { week: PlanWeek }) {
               to={`/lessons/${lesson.id}`}
               className="rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[11px] text-teal-800 hover:border-teal-400 dark:border-teal-900 dark:bg-teal-950 dark:text-teal-200"
             >
-              📖 {lesson.progress.status === 'done' ? '✓ ' : ''}
-              {lesson.title}
+              <span className="inline-flex items-center gap-1">
+                <Icon name="book" size={12} />
+                {lesson.progress.status === 'done' && <Icon name="check" size={11} />}
+                {lesson.title}
+              </span>
             </Link>
           ))}
         </div>
@@ -569,7 +590,8 @@ export function RoadmapPage() {
               href={`#stage-${stage.id}`}
               className="rounded-full border border-slate-300 bg-white/60 px-2.5 py-1 hover:border-sky-400 hover:text-sky-700 dark:border-slate-700 dark:bg-slate-900/40 dark:hover:text-sky-300"
             >
-              {stage.icon} {stage.order}. {stage.short_title}
+              <Icon name={stage.icon} size={14} className="mr-1 text-sky-600 dark:text-sky-300" />
+              {stage.order}. {stage.short_title}
               <span className="ml-1 text-slate-400">{stage.progress.percent}%</span>
             </a>
           ))}

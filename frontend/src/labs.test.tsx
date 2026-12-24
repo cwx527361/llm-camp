@@ -121,7 +121,7 @@ describe('labs frontend', () => {
     fireEvent.change(screen.getByLabelText(/温度 τ/), { target: { value: '0.5' } })
     fireEvent.click(screen.getByRole('button', { name: '验证任务' }))
     await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1))
-    expect(screen.getByText('任务完成 ✅')).toBeInTheDocument()
+    expect(screen.getByText('任务完成')).toBeInTheDocument()
   })
 
   it('does not complete a visual lab before satisfying the task', async () => {

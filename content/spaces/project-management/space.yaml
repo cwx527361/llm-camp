@@ -1,7 +1,7 @@
 id: project-management
 kind: crosscutting
 name: "项目管理"
-icon: "📋"
+icon: "project"
 order: 5
 status: planned
 tagline: "把目标变成可交付成果：范围、拆解、里程碑、风险、复盘与作品证据链。"
@@ -32,4 +32,3 @@ lanes:
       - "能交付可追溯的项目看板、决策记录与验收证据"
       - "能把项目讲成 3 分钟问题-方案-结果故事"
 toolkit_refs: [git, github-projects, github-actions, adr-template, markdown]
-

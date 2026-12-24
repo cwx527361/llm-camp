@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { apiGet, apiPut } from '../api'
+import { Icon } from '../components/Icon'
 import type { TutorStatus } from '../types'
 
 interface SettingsData {
@@ -81,7 +82,10 @@ function SettingsForm({ initial }: { initial: SettingsData }) {
         </p>
         {!isLocalEndpoint(baseUrl) && (
           <div className="mt-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200">
-            ⚠️ 当前端点不是 localhost。保存后，AI 助教会把你的提问与检索上下文发送到这个外部地址。
+            <span className="inline-flex items-start gap-1.5">
+              <Icon name="alert" size={14} className="mt-0.5 shrink-0" />
+              <span>当前端点不是 localhost。保存后，AI 助教会把你的提问与检索上下文发送到这个外部地址。</span>
+            </span>
           </div>
         )}
       </div>

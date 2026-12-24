@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiGet, apiPost, formatDate } from '../api'
+import { Icon } from '../components/Icon'
 import { Markdown } from '../components/Markdown'
 import type { DueReviewItem, DueReviewResponse, ReviewResponse } from '../types'
 import { TYPE_LABELS } from '../types'
@@ -214,7 +215,10 @@ export function ReviewPage() {
 
       {!current ? (
         <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center dark:border-slate-700">
-          <div className="text-lg font-semibold">复习队列清空了 🎉</div>
+          <div className="flex items-center justify-center gap-2 text-lg font-semibold">
+            <Icon name="check-circle" size={20} className="text-emerald-500" />
+            复习队列清空了
+          </div>
           <p className="mt-2 text-sm text-slate-500">
             没有到期卡片。去完成一个单元或做几道题，答错的题目会自动出现在这里。
           </p>

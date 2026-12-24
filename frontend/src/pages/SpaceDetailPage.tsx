@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { apiGet } from '../api'
+import { Icon } from '../components/Icon'
 import type { FrameworkInfo, LaneInfo, LearningSpace, SpaceLaneContent } from '../types'
 
 const KIND_LABEL: Record<string, string> = {
@@ -70,7 +71,13 @@ export function SpaceDetailPage() {
         <div className="flex gap-3 text-xs">
           {space.prerequisites_info.map((item) => (
             <Link key={item.id} to={`/spaces/${item.id}`} className="text-slate-500 hover:text-sky-600">
-              先修：{item.icon} {item.name}
+              先修：
+              <Icon
+                name={item.icon}
+                size={14}
+                className="mx-1 text-sky-600 dark:text-sky-300"
+              />
+              {item.name}
             </Link>
           ))}
         </div>
@@ -80,7 +87,7 @@ export function SpaceDetailPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-4">
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-slate-50 text-3xl ring-1 ring-slate-200 dark:bg-slate-950 dark:ring-slate-800">
-              {space.icon}
+              <Icon name={space.icon} size={30} className="text-sky-600 dark:text-sky-300" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -115,7 +122,9 @@ export function SpaceDetailPage() {
             <ul className="mt-1 grid gap-1 text-sm text-slate-600 md:grid-cols-2 dark:text-slate-300">
               {space.outcomes.map((outcome) => (
                 <li key={outcome} className="flex gap-1.5">
-                  <span className="shrink-0 text-sky-500">✓</span>
+                  <span className="shrink-0 text-sky-500">
+                    <Icon name="check" size={14} />
+                  </span>
                   <span>{outcome}</span>
                 </li>
               ))}
@@ -233,7 +242,10 @@ export function SpaceDetailPage() {
                 to={`/spaces/${item.id}`}
                 className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs hover:border-sky-400 dark:border-slate-700"
               >
-                {item.icon} {item.name}
+                <span className="inline-flex items-center gap-1.5">
+                  <Icon name={item.icon} size={14} className="text-sky-600 dark:text-sky-300" />
+                  {item.name}
+                </span>
               </Link>
             ))}
           </div>

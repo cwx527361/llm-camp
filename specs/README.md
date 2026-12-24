@@ -17,6 +17,7 @@
 | 016 | learning-spaces（多学习空间 · 三主一辅 T/L/E/F · Starter 桥接） | Draft | M1/M3 |
 | 017 | knowledge-vault（个人知识库 Vault：文件真源 + 双向链接 + 搜索） | Draft | 个人知识 OS P1 |
 | 018 | home-page（首页项目介绍界面） | Implemented | M1 产品化 |
+| 019 | unified-icons（全站统一自绘 SVG 图标系统） | Implemented | M1 产品化 |
 
 约定：
 - 每个特性目录：`spec.md`（做什么/为什么 + 验收标准）、`plan.md`（怎么做）、`tasks.md`。

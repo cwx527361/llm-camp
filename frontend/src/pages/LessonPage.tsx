@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { apiDelete, apiGet, apiPost, formatDate } from '../api'
+import { Icon } from '../components/Icon'
 import { Markdown } from '../components/Markdown'
 import type { LessonDetail } from '../types'
 
@@ -53,8 +54,9 @@ export function LessonPage() {
         </Link>
         <div className="flex items-center gap-3 text-xs">
           {lesson.stage && (
-            <span className="text-slate-500">
-              {lesson.stage.icon} Stage {lesson.stage.order} · {lesson.stage.short_title}
+            <span className="inline-flex items-center gap-1 text-slate-500">
+              <Icon name={lesson.stage.icon} size={14} className="text-sky-600 dark:text-sky-300" />
+              Stage {lesson.stage.order} · {lesson.stage.short_title}
             </span>
           )}
           <Link to="/tutor" className="text-sky-600 underline">
@@ -65,14 +67,15 @@ export function LessonPage() {
 
       <header className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-          <span className="rounded-full bg-teal-100 px-2 py-0.5 font-medium text-teal-800 dark:bg-teal-950 dark:text-teal-200">
-            📖 站内讲义
+          <span className="inline-flex items-center gap-1 rounded-full bg-teal-100 px-2 py-0.5 font-medium text-teal-800 dark:bg-teal-950 dark:text-teal-200">
+            <Icon name="book" size={13} />
+            站内讲义
           </span>
           <span>约 {lesson.est_minutes} 分钟</span>
           <span>v{lesson.version}</span>
           {isDone && (
-            <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
-              已完成 ✓
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+              已完成 <Icon name="check" size={12} />
             </span>
           )}
         </div>
@@ -127,7 +130,10 @@ export function LessonPage() {
 
       {lesson.module?.practice && (
         <section className="rounded-xl border border-violet-100 bg-violet-50/50 p-5 dark:border-violet-950 dark:bg-violet-950/20">
-          <h2 className="text-lg font-semibold">🛠 MiniMind 实践与验收</h2>
+          <h2 className="flex items-center gap-1.5 text-lg font-semibold">
+            <Icon name="terminal" size={18} />
+            MiniMind 实践与验收
+          </h2>
           <div className="mt-1 text-sm font-medium">{lesson.module.practice.title}</div>
           <div className="text-xs text-slate-500">来源：{lesson.module.practice.source}</div>
           <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-slate-600 dark:text-slate-300">
@@ -135,8 +141,9 @@ export function LessonPage() {
               <li key={step}>{step}</li>
             ))}
           </ol>
-          <div className="mt-3 text-sm text-emerald-700 dark:text-emerald-300">
-            ✓ 验收：{lesson.module.practice.acceptance}
+          <div className="mt-3 flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-300">
+            <Icon name="check-circle" size={16} />
+            验收：{lesson.module.practice.acceptance}
           </div>
         </section>
       )}

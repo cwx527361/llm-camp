@@ -3,6 +3,7 @@ import type { ComponentType } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { apiGet, apiPost, formatDate } from '../api'
 import { CodeLabPanel } from '../components/CodeLabPanel'
+import { Icon } from '../components/Icon'
 import { AttentionHeatmapLab } from '../components/visuals/AttentionHeatmapLab'
 import { KVCacheCalculatorLab } from '../components/visuals/KVCacheCalculatorLab'
 import { RopeRotationLab } from '../components/visuals/RopeRotationLab'
@@ -81,8 +82,8 @@ export function LabDetailPage() {
             </span>
           ))}
           {lab.passed && (
-            <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
-              已通过 ✅
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+              已通过 <Icon name="check" size={12} />
             </span>
           )}
         </div>

@@ -1,7 +1,7 @@
 id: agent-engineering
 kind: domain
 name: "Agent 工程"
-icon: "🤖"
+icon: "bot"
 order: 2
 status: planned
 tagline: "从 Prompt 到 Harness：把模型变成会用工具、能循环、可评测、能协作的可靠 Agent。"
@@ -34,4 +34,3 @@ lanes:
       - "能把知识/学习工具通过 MCP 接入 AI 助手并加权限与评测"
       - "能完成 A2A Reviewer 协作或受控 Prompt/技能改进门禁"
 toolkit_refs: [lmstudio-openai-api, json-schema, mcp-sdk, a2a-sdk, openai-agents-sdk, langgraph, fastapi, pytest]
-

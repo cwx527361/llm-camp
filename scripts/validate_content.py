@@ -19,6 +19,14 @@ ROOT = Path(__file__).resolve().parents[1]
 CONTENT_DIR = ROOT / "content"
 REQUIRED_SECTIONS = ["直觉", "数学推导", "最小代码", "对照实验", "面试追问", "前沿演进", "来源"]
 
+ALLOWED_ICON_NAMES = {
+    "core", "sprout", "bot", "network", "database", "project", "layers",
+    "compass", "map", "book", "flask", "chat", "sparkles", "spark", "check",
+    "check-circle", "x", "x-circle", "alert", "lock", "star", "star-filled",
+    "flame", "trophy", "terminal", "checkbox", "checkbox-checked", "blocks",
+    "cpu", "gauge", "target", "zap",
+}
+
 
 class SourceRef(BaseModel):
     kind: str = "original"
@@ -394,6 +402,10 @@ def validate() -> int:
             for stage in curriculum.stages:
                 if stage.id in stage_ids:
                     errors.append(f"{curriculum_path}: duplicated stage id {stage.id}")
+                if stage.icon and stage.icon not in ALLOWED_ICON_NAMES:
+                    errors.append(
+                        f"{curriculum_path}: stage {stage.id} uses unknown icon {stage.icon!r}"
+                    )
                 stage_ids.add(stage.id)
                 for module in stage.modules:
                     module_count += 1
@@ -567,6 +579,10 @@ def validate() -> int:
             space_orders.append(space.order)
             if path.parent.name != space.id:
                 errors.append(f"{path}: directory name must match space id {space.id}")
+            if space.icon and space.icon not in ALLOWED_ICON_NAMES:
+                errors.append(
+                    f"{path}: space {space.id} uses unknown icon {space.icon!r}"
+                )
             for fid in space.toolkit_refs:
                 if framework_ids and fid not in framework_ids:
                     errors.append(f"{path}: space references unknown framework {fid}")

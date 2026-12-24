@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Icon } from '../components/Icon'
 
 const LANES = [
   {
@@ -37,7 +38,7 @@ const LANES = [
 
 const FEATURES = [
   {
-    icon: '🧭',
+    icon: 'compass',
     tag: '学习路线',
     title: '从 Transformer 到大模型训练',
     description:
@@ -47,7 +48,7 @@ const FEATURES = [
     tone: 'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300',
   },
   {
-    icon: '🗺',
+    icon: 'map',
     tag: '学习空间',
     title: '三主一辅的空间体系',
     description:
@@ -57,7 +58,7 @@ const FEATURES = [
     tone: 'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300',
   },
   {
-    icon: '📖',
+    icon: 'book',
     tag: '站内学习',
     title: '不跳外链也能学懂',
     description:
@@ -67,7 +68,7 @@ const FEATURES = [
     tone: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
   },
   {
-    icon: '🕸',
+    icon: 'network',
     tag: '个人知识库 Vault',
     title: '把知识沉淀成自己的',
     description:
@@ -77,7 +78,7 @@ const FEATURES = [
     tone: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300',
   },
   {
-    icon: '🤖',
+    icon: 'chat',
     tag: 'AI 助教与陪学',
     title: '有引用的学习伙伴',
     description:
@@ -87,7 +88,7 @@ const FEATURES = [
     tone: 'bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-950 dark:text-fuchsia-300',
   },
   {
-    icon: '🧪',
+    icon: 'flask',
     tag: '练习 · 实验 · 复习',
     title: '闭环而不是一次性阅读',
     description:
@@ -101,49 +102,49 @@ const FEATURES = [
 const SPACES = [
   {
     id: 'llm-core',
-    icon: '🧠',
+    icon: 'core',
     name: 'LLM 核心',
     desc: 'Transformer → 预训练 → 后训练 → 推理，10 单元 + 8 讲义',
     active: true,
   },
   {
     id: 'starter',
-    icon: '🚀',
+    icon: 'sprout',
     name: '0 起点桥接',
     desc: '环境、Python、Git、JSON/HTTP 与学习方法',
     active: false,
   },
   {
     id: 'agent-engineering',
-    icon: '🤖',
+    icon: 'bot',
     name: 'Agent 工程',
     desc: 'Prompt、RAG、MCP、A2A、Loop/Harness、受控 RSI',
     active: false,
   },
   {
     id: 'knowledge-engineering',
-    icon: '🧩',
+    icon: 'network',
     name: '知识工程',
     desc: '原子笔记、双向链接、经验卡、知识图谱与治理',
     active: false,
   },
   {
     id: 'data-engineering',
-    icon: '🛠',
+    icon: 'database',
     name: '数据工程',
     desc: '来源快照、数据管线、索引、质量/血缘与备份',
     active: false,
   },
   {
     id: 'project-management',
-    icon: '📋',
+    icon: 'project',
     name: '项目管理',
     desc: '范围、里程碑、任务、风险、复盘与作品集',
     active: false,
   },
   {
     id: 'architecture',
-    icon: '🏛',
+    icon: 'layers',
     name: '架构',
     desc: '质量属性、模块边界、接口契约、演进与 ADR',
     active: false,
@@ -220,9 +221,18 @@ export function HomePage() {
             </div>
 
             <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-500">
-              <span>✓ 本地模型可选（LM Studio）</span>
-              <span>✓ 数据留在本机 127.0.0.1</span>
-              <span>✓ 内容与知识文件可版本化</span>
+              <span className="inline-flex items-center gap-1.5">
+                <Icon name="check" size={14} className="text-emerald-500" />
+                本地模型可选（LM Studio）
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Icon name="check" size={14} className="text-emerald-500" />
+                数据留在本机 127.0.0.1
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Icon name="check" size={14} className="text-emerald-500" />
+                内容与知识文件可版本化
+              </span>
             </div>
           </div>
 
@@ -312,7 +322,7 @@ export function HomePage() {
                 <span
                   className={`flex h-9 w-9 items-center justify-center rounded-xl text-lg ${feature.tone}`}
                 >
-                  {feature.icon}
+                  <Icon name={feature.icon} size={20} />
                 </span>
                 <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
                   {feature.tag}
@@ -409,7 +419,9 @@ export function HomePage() {
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-2xl">{space.icon}</span>
+                <span className="text-sky-600 dark:text-sky-300">
+                  <Icon name={space.icon} size={26} />
+                </span>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
                     space.active

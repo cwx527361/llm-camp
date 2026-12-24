@@ -121,7 +121,7 @@ const curriculumData: CurriculumData = {
     {
       id: 'foundation',
       order: 1,
-      icon: '🧱',
+      icon: 'blocks',
       title: '基础与 Transformer 直觉',
       short_title: 'Transformer 基础',
       goal: '建立张量、分词与注意力直觉。',
@@ -186,7 +186,7 @@ const curriculumData: CurriculumData = {
     {
       id: 'modern-llm',
       order: 2,
-      icon: '🧠',
+      icon: 'cpu',
       title: '现代 LLM 架构组件',
       short_title: '现代架构',
       goal: '理解归一化、位置编码与 GQA。',
@@ -239,7 +239,7 @@ const curriculumData: CurriculumData = {
             id: 'foundation',
             title: '基础与 Transformer 直觉',
             short_title: 'Transformer 基础',
-            icon: '🧱',
+            icon: 'blocks',
             order: 1,
           },
           units: [baseUnit],
@@ -313,7 +313,7 @@ const lessonDetail: LessonDetail = {
     id: 'foundation',
     title: '基础与 Transformer 直觉',
     short_title: 'Transformer 基础',
-    icon: '🧱',
+    icon: 'blocks',
     order: 1,
   },
   module: {

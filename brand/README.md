@@ -33,6 +33,14 @@
 - 中文：`PingFang SC` / `Noto Sans SC` / 系统无衬线
 - SVG 中的字标保留为可编辑文本；正式印刷或对字体有严格要求的场景可转为轮廓。
 
+## 界面统一图标系统
+
+- 实现：`frontend/src/components/Icon.tsx`（32 个自绘 SVG 图标，无图标字体、无外部依赖）
+- 规范：`24 × 24` 画布；默认 `1.8px` 描边，`stroke-linecap / linejoin = round`；`currentColor` 继承文字颜色，自动适配浅色与深色主题
+- 风格：延续 Logo 的圆角、节点与星芒语言；不使用 emoji 或彩色贴图
+- 内容配置：空间 `icon` 与课程 stage `icon` 使用字符串 ID（如 `core / bot / network / database / project / layers / blocks / cpu / gauge / target / zap / sparkles`），由 `scripts/validate_content.py` 校验
+- 图标清单与映射见 `specs/019-unified-icons/spec.md`
+
 ## 文件清单
 
 | 文件 | 用途 |

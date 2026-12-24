@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { apiPost } from '../api'
 import type { AttemptResponse, Question } from '../types'
 import { CONFIDENCE_LABELS, TYPE_LABELS } from '../types'
+import { Icon } from './Icon'
 import { Markdown } from './Markdown'
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F']
@@ -121,7 +122,18 @@ function QuestionView({
         <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200">
           {TYPE_LABELS[question.type] ?? question.type}
         </span>
-        <span>难度 {'★'.repeat(question.difficulty)}{'☆'.repeat(Math.max(0, 5 - question.difficulty))}</span>
+        <span className="inline-flex items-center gap-1">
+          难度
+          <span className="inline-flex items-center text-amber-500">
+            {[1, 2, 3, 4, 5].map((index) => (
+              <Icon
+                key={index}
+                name={index <= question.difficulty ? 'star-filled' : 'star'}
+                size={13}
+              />
+            ))}
+          </span>
+        </span>
         {question.tags.map((tag) => (
           <span key={tag} className="rounded-full border border-slate-200 px-2 py-0.5 dark:border-slate-700">
             #{tag}
@@ -180,7 +192,7 @@ function QuestionView({
                     selected ? 'border-sky-500 bg-sky-500 text-white' : 'border-slate-400'
                   }`}
                 >
-                  {selected ? '✓' : ''}
+                  {selected && <Icon name="check" size={11} strokeWidth={2.4} />}
                 </span>
                 <span className="font-semibold">{letter}</span>
                 <span>{option}</span>
@@ -358,14 +370,23 @@ function QuestionView({
               : 'border-red-300 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-100'
           }`}
         >
-          <div className="font-semibold">
-            {result.correct
-              ? isOral
-                ? '自评通过 ✓'
-                : '回答正确 ✓'
-              : isOral
-                ? '建议再练一次'
-                : '回答错误 ✗'}
+          <div className="flex items-center gap-1.5 font-semibold">
+            {result.correct ? (
+              <Icon name="check-circle" size={18} className="text-emerald-600 dark:text-emerald-400" />
+            ) : isOral ? (
+              <Icon name="alert" size={18} className="text-amber-600 dark:text-amber-400" />
+            ) : (
+              <Icon name="x-circle" size={18} className="text-red-500" />
+            )}
+            <span>
+              {result.correct
+                ? isOral
+                  ? '自评通过'
+                  : '回答正确'
+                : isOral
+                  ? '建议再练一次'
+                  : '回答错误'}
+            </span>
           </div>
           {!isOral && question.type !== 'code' && (
             <div className="mt-1 text-sm">正确答案：{correctAnswerText(question)}</div>

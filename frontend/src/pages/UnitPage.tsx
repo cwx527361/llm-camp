@@ -6,6 +6,7 @@ import {
   AICompanionPanel,
   type AICompanionPanelHandle,
 } from '../components/companion/AICompanionPanel'
+import { Icon } from '../components/Icon'
 import { Markdown } from '../components/Markdown'
 import { QuestionPractice } from '../components/QuestionPractice'
 import type { QuestionsResponse, UnitDetail } from '../types'
@@ -127,7 +128,10 @@ export function UnitPage() {
           href="#ai-companion"
           className="rounded-full border border-sky-300 px-3 py-1 text-xs font-medium text-sky-700 hover:bg-sky-50 dark:border-sky-800 dark:text-sky-300 dark:hover:bg-sky-950"
         >
-          ✨ 和 AI 一起学这一章
+          <span className="inline-flex items-center gap-1">
+            <Icon name="sparkles" size={14} />
+            和 AI 一起学这一章
+          </span>
         </a>
       </div>
 

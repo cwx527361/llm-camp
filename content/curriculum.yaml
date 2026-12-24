@@ -13,7 +13,7 @@ how_to_use:
 stages:
   - id: foundation
     order: 1
-    icon: "🧱"
+    icon: "blocks"
     title: "基础与 Transformer 直觉"
     short_title: "Transformer 基础"
     goal: "先建立张量/训练循环与文本表示的基本功，再掌握 QKV、缩放点积注意力与多头注意力。"
@@ -101,7 +101,7 @@ stages:
 
   - id: modern-llm
     order: 2
-    icon: "🧠"
+    icon: "cpu"
     title: "现代 LLM 架构组件"
     short_title: "现代架构"
     goal: "理解 RMSNorm、RoPE、GQA/MQA、SwiGLU 与残差结构如何共同组成现代 Decoder Block。"
@@ -189,7 +189,7 @@ stages:
 
   - id: pretrain
     order: 3
-    icon: "🏗️"
+    icon: "gauge"
     title: "从零预训练：语言建模"
     short_title: "预训练"
     goal: "理解 causal LM 目标、交叉熵与困惑度，能读懂并跑通 MiniMind 的预训练循环。"
@@ -239,7 +239,7 @@ stages:
 
   - id: posttrain
     order: 4
-    icon: "🎯"
+    icon: "target"
     title: "指令微调与对齐"
     short_title: "SFT / LoRA / 对齐"
     goal: "理解 SFT、LoRA、DPO、GRPO 各自解决什么问题，并用 MiniMind 走通后训练小闭环。"
@@ -308,7 +308,7 @@ stages:
 
   - id: inference
     order: 5
-    icon: "⚡"
+    icon: "zap"
     title: "推理、评测与部署"
     short_title: "推理与评测"
     goal: "理解自回归生成、KV Cache、采样策略与服务系统，能对模型输出做基本评测。"
@@ -358,7 +358,7 @@ stages:
 
   - id: frontier
     order: 6
-    icon: "🚀"
+    icon: "sparkles"
     title: "前沿架构、Agent 工程与面试冲刺"
     short_title: "前沿与面试"
     goal: "把基础映射到 2026 前沿：MLA / MoE / 稀疏注意力 / RLVR，以及 RAG、Agent、Harness 与评测。"

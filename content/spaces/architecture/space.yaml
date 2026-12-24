@@ -1,7 +1,7 @@
 id: architecture
 kind: domain
 name: "架构"
-icon: "🏛"
+icon: "layers"
 order: 6
 status: planned
 tagline: "从会写代码到能设计与演进系统：边界、接口、质量属性、取舍与架构评审。"

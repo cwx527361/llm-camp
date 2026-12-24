@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { apiGet } from '../../api'
+import { Icon } from '../Icon'
 import type { TutorStatus } from '../../types'
 
 export function TutorStatusBar() {
@@ -36,7 +37,12 @@ export function TutorStatusBar() {
     <div className="space-y-2">
       {data.is_local ? null : (
         <div className="rounded-xl border border-red-300 bg-red-50 px-4 py-2.5 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
-          ⚠️ 当前 LLM 端点不是本机地址（{data.base_url}）。提问内容会发送到该外部端点，请确认这是你信任的服务。
+          <span className="inline-flex items-start gap-1.5">
+            <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
+            <span>
+              当前 LLM 端点不是本机地址（{data.base_url}）。提问内容会发送到该外部端点，请确认这是你信任的服务。
+            </span>
+          </span>
         </div>
       )}
       <div

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Icon } from '../Icon'
 
 export interface VisualLabProps {
   task: string
@@ -30,7 +31,7 @@ export function TaskBar({
     setMessage(null)
     try {
       await onComplete()
-      setMessage('任务完成 ✅')
+      setMessage('任务完成')
     } catch (error) {
       setMessage(error instanceof Error ? error.message : '保存失败，请重试')
     } finally {
@@ -53,11 +54,22 @@ export function TaskBar({
             passed ? 'bg-emerald-600' : 'bg-amber-600 hover:bg-amber-500'
           } disabled:cursor-default`}
         >
-          {passed ? '已完成 ✅' : busy ? '保存中…' : '验证任务'}
+          {passed ? (
+            <span className="inline-flex items-center gap-1">
+              已完成 <Icon name="check" size={13} />
+            </span>
+          ) : busy ? (
+            '保存中…'
+          ) : (
+            '验证任务'
+          )}
         </button>
       </div>
       {message && (
-        <div className="mt-2 text-xs text-slate-600 dark:text-slate-300">{message}</div>
+        <div className="mt-2 flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300">
+          {passed && <Icon name="check-circle" size={13} className="text-emerald-600 dark:text-emerald-400" />}
+          {message}
+        </div>
       )}
     </div>
   )

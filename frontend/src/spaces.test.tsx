@@ -70,7 +70,7 @@ const a2a: FrameworkInfo = {
 const llmCore: LearningSpace = {
   id: 'llm-core',
   name: 'LLM 核心',
-  icon: '🧠',
+  icon: 'core',
   kind: 'core',
   status: 'active',
   order: 1,
@@ -113,7 +113,7 @@ const llmCore: LearningSpace = {
     {
       id: 'agent-engineering',
       name: 'Agent 工程',
-      icon: '🤖',
+      icon: 'bot',
       kind: 'domain',
       status: 'planned',
       order: 2,
@@ -152,7 +152,7 @@ const agent: LearningSpace = {
   ...llmCore,
   id: 'agent-engineering',
   name: 'Agent 工程',
-  icon: '🤖',
+  icon: 'bot',
   kind: 'domain',
   status: 'planned',
   order: 2,
@@ -193,7 +193,7 @@ const agent: LearningSpace = {
     {
       id: 'llm-core',
       name: 'LLM 核心',
-      icon: '🧠',
+      icon: 'core',
       kind: 'core',
       status: 'active',
       order: 1,
@@ -204,7 +204,7 @@ const agent: LearningSpace = {
     {
       id: 'llm-core',
       name: 'LLM 核心',
-      icon: '🧠',
+      icon: 'core',
       kind: 'core',
       status: 'active',
       order: 1,
@@ -291,7 +291,7 @@ describe('learning spaces UI', () => {
     expect(screen.getByRole('heading', { name: /工具与框架辅线/ })).toBeInTheDocument()
     expect(screen.getByText('MCP Python SDK')).toBeInTheDocument()
     expect(screen.getByText('A2A Protocol / SDK')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /先修：🧠 LLM 核心/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /先修：\s*LLM 核心/ })).toHaveAttribute(
       'href',
       '/spaces/llm-core',
     )

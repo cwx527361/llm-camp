@@ -115,7 +115,7 @@ const curriculum = {
     {
       id: 'foundation',
       order: 1,
-      icon: '🧱',
+      icon: 'blocks',
       title: '基础与 Transformer 直觉',
       short_title: 'Transformer 基础',
       goal: '建立张量、分词与注意力直觉。',
@@ -186,7 +186,7 @@ const curriculum = {
             id: 'foundation',
             title: '基础与 Transformer 直觉',
             short_title: 'Transformer 基础',
-            icon: '🧱',
+            icon: 'blocks',
             order: 1,
           },
           units: [],
@@ -262,7 +262,7 @@ describe('App shell', () => {
   it('renders today tasks from the dashboard API', async () => {
     renderApp('/dashboard')
     expect(await screen.findByText('Softmax 与注意力分数')).toBeInTheDocument()
-    expect(await screen.findByText('🔥 连续学习 3 天')).toBeInTheDocument()
+    expect(await screen.findByText('连续学习 3 天')).toBeInTheDocument()
     expect(screen.getByText('7 天正确率')).toBeInTheDocument()
   })
 

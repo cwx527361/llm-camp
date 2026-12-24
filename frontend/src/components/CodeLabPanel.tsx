@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
 import { apiGet, apiPost, formatDate } from '../api'
+import { Icon } from './Icon'
 import type { LabDetail, LabRunResponse } from '../types'
 
 const CodeEditor = lazy(() => import('./CodeEditor'))
@@ -136,8 +137,12 @@ export function CodeLabPanel({ lab }: { lab: LabDetail }) {
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="font-semibold">
-              {result.passed ? '✅ ' : '❌ '}
+            <div className="flex items-center gap-1.5 font-semibold">
+              {result.passed ? (
+                <Icon name="check-circle" size={18} className="text-emerald-600 dark:text-emerald-400" />
+              ) : (
+                <Icon name="x-circle" size={18} className="text-red-500" />
+              )}
               {STATUS_LABELS[result.status] ?? result.status}
             </div>
             <div className="text-xs text-slate-500">
@@ -152,7 +157,11 @@ export function CodeLabPanel({ lab }: { lab: LabDetail }) {
                   className="rounded-lg bg-white/70 px-3 py-2 text-sm dark:bg-slate-950/50"
                 >
                   <div className="flex items-center gap-2">
-                    <span>{test.passed ? '✓' : '✗'}</span>
+                    {test.passed ? (
+                      <Icon name="check-circle" size={15} className="text-emerald-600 dark:text-emerald-400" />
+                    ) : (
+                      <Icon name="x-circle" size={15} className="text-red-500" />
+                    )}
                     <code className="text-xs">{test.name}</code>
                   </div>
                   {!test.passed && test.message && (

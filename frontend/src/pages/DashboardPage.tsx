@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { apiGet, apiSend, formatPercent } from '../api'
+import { Icon } from '../components/Icon'
 import { RadarChart } from '../components/RadarChart'
 import type { DashboardData, StudyTaskItem } from '../types'
 
@@ -59,8 +60,9 @@ export function DashboardPage() {
             {data.date} · 本地学习数据，只保存在这台电脑
           </p>
         </div>
-        <div className="rounded-full bg-amber-100 px-3 py-1 text-sm font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-200">
-          🔥 连续学习 {data.streak_days} 天
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-sm font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+          <Icon name="flame" size={15} />
+          连续学习 {data.streak_days} 天
         </div>
       </header>
 
@@ -105,7 +107,10 @@ export function DashboardPage() {
               </Link>
             ) : (
               <div className="rounded-lg border border-dashed border-slate-200 p-3 text-sm text-slate-500 dark:border-slate-700">
-                全部单元已完成 🎉
+                <span className="inline-flex items-center gap-1.5">
+                  <Icon name="trophy" size={16} className="text-amber-500" />
+                  全部单元已完成
+                </span>
               </div>
             )}
             {today.oral_question ? (
@@ -136,9 +141,13 @@ export function DashboardPage() {
                       aria-label={task.done ? `标记未完成 ${task.title}` : `完成任务 ${task.title}`}
                       disabled={toggleTask.isPending}
                       onClick={() => toggleTask.mutate(task)}
-                      className="mt-0.5 text-base leading-none"
+                      className="mt-0.5 inline-flex items-center leading-none"
                     >
-                      {task.done ? '☑' : '☐'}
+                      <Icon
+                        name={task.done ? 'checkbox-checked' : 'checkbox'}
+                        size={18}
+                        className={task.done ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}
+                      />
                     </button>
                     <span className={task.done ? 'text-slate-400 line-through' : ''}>
                       {task.title}

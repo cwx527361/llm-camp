@@ -1,7 +1,7 @@
 id: knowledge-engineering
 kind: domain
 name: "知识工程"
-icon: "🧩"
+icon: "network"
 order: 3
 status: planned
 tagline: "把资料、学习与工作经验沉淀成可检索、可连接、可复用、可演进的个人知识资产。"
@@ -32,4 +32,3 @@ lanes:
       - "能交付可备份、可迁移、带质量指标的个人知识库"
       - "能让经验卡驱动个性化讲解、题库与项目任务草稿"
 toolkit_refs: [markdown, json-schema, sqlalchemy, sqlite-fts5, fastapi, git]
-

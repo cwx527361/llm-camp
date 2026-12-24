@@ -1,7 +1,7 @@
 id: data-engineering
 kind: domain
 name: "数据工程"
-icon: "🛠"
+icon: "database"
 order: 4
 status: planned
 tagline: "让个人数据可靠、可复现、可追溯地流入知识库、Agent 与评测。"
@@ -32,4 +32,3 @@ lanes:
       - "交付带监控指标、失败重试和恢复演练的数据管线"
       - "能为 schema 变更编写迁移并验证回滚"
 toolkit_refs: [python, uv, sqlite, sqlalchemy, alembic, duckdb, polars, pandas, pytest, fastapi, sqlite-fts5]
-

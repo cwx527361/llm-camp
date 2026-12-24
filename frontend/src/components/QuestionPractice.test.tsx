@@ -65,7 +65,7 @@ describe('QuestionPractice', () => {
     fireEvent.click(screen.getByText('先减最大值'))
     fireEvent.click(screen.getByRole('button', { name: '提交答案' }))
 
-    expect(await screen.findByText('回答正确 ✓')).toBeInTheDocument()
+    expect(await screen.findByText('回答正确')).toBeInTheDocument()
     expect(screen.getByText(/正确答案：B\. 先减最大值/)).toBeInTheDocument()
     expect(screen.getByText(/减去最大值利用平移不变性/)).toBeInTheDocument()
 
@@ -84,7 +84,7 @@ describe('QuestionPractice', () => {
     fireEvent.click(screen.getByText('直接 exp'))
     fireEvent.click(screen.getByRole('button', { name: '提交答案' }))
 
-    expect(await screen.findByText('回答错误 ✗')).toBeInTheDocument()
+    expect(await screen.findByText('回答错误')).toBeInTheDocument()
     expect(screen.getByText(/已加入错题本与复习队列/)).toBeInTheDocument()
   })
 
@@ -126,6 +126,6 @@ describe('QuestionPractice', () => {
     expect(screen.getByText('利用平移不变性')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '4' }))
     fireEvent.click(screen.getByRole('button', { name: '提交自评' }))
-    expect(await screen.findByText('自评通过 ✓')).toBeInTheDocument()
+    expect(await screen.findByText('自评通过')).toBeInTheDocument()
   })
 })

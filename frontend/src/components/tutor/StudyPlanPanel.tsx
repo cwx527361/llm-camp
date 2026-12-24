@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiPost } from '../../api'
+import { Icon } from '../Icon'
 import type { StudyPlanResult, StudyTaskItem } from '../../types'
 
 export function StudyPlanPanel() {
@@ -102,7 +103,15 @@ export function StudyPlanPanel() {
               onClick={() => void accept()}
               className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 disabled:opacity-50"
             >
-              {acceptedTasks ? '已加入今日任务 ✅' : accepting ? '保存中…' : '加入今日任务'}
+              {acceptedTasks ? (
+                <span className="inline-flex items-center gap-1">
+                  已加入今日任务 <Icon name="check" size={14} />
+                </span>
+              ) : accepting ? (
+                '保存中…'
+              ) : (
+                '加入今日任务'
+              )}
             </button>
             {acceptedTasks && (
               <Link to="/dashboard" className="text-sm text-sky-600 underline">
