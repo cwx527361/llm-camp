@@ -1,0 +1,35 @@
+id: starter
+kind: bridge
+name: "0 起点桥接"
+icon: "🚀"
+order: 0
+status: planned
+tagline: "从会用电脑到能开始学工程：补上环境、Python、Git、JSON/HTTP 与学习方法的最小底座。"
+goal: "让零基础学习者先获得“能运行、能看懂报错、能查文档、能提交代码”的基本能力，再进入任意学习空间。"
+audience: "零基础或基础不完整的学习者；已掌握者可做 5–10 分钟诊断后跳过。"
+estimated_weeks: 1
+prerequisites: []
+related_spaces: [llm-core, agent-engineering, knowledge-engineering, data-engineering, project-management, architecture]
+outcomes:
+  - "能在终端/编辑器中创建、运行并调试一个 Python 脚本"
+  - "能理解 JSON/YAML、HTTP/API 与 Git 提交的基本概念"
+  - "能完成环境诊断、启动本地 LM Studio 并知道如何阅读报错"
+  - "掌握主动回忆、间隔复习、提问与查文档的学习方法"
+lanes:
+  theory:
+    summary: "计算机与文件、Python 语义、Web/API、版本控制与学习科学的最小概念地图。"
+    outcomes:
+      - "能解释函数、变量、异常、JSON 与 HTTP 请求分别是什么"
+      - "知道不会时如何拆问题、搜索、提问与验证答案"
+  lab:
+    summary: "每个概念配一个 5–15 分钟可验证的小任务：写函数、读 JSON、调 API、提交 Git。"
+    outcomes:
+      - "能独立完成“读文件 → 处理数据 → 输出结果”的最小脚本"
+      - "能用 curl/浏览器开发者工具看一次 API 请求和响应"
+  engineering:
+    summary: "完成一个小工具并规范提交：需求、代码、README、基础测试与一次复盘。"
+    outcomes:
+      - "能把一个脚本整理成带 README、测试与提交记录的小项目"
+      - "能按清单排查“环境装了但跑不起来”的常见问题"
+toolkit_refs: [python, uv, git, markdown, json-schema, lmstudio-openai-api]
+

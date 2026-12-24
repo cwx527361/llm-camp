@@ -602,6 +602,98 @@ export interface LessonDetail {
   next_lesson: { id: string; title: string } | null
 }
 
+export interface LaneInfo {
+  code: string
+  name: string
+  question: string
+  description: string
+}
+
+export interface MasteryLevel {
+  key: string
+  label: string
+  description: string
+}
+
+export interface SpaceProgress {
+  curriculum_available: boolean
+  items: number
+  completed_items: number
+  percent: number
+  units: number
+  completed_units: number
+  lessons: number
+  completed_lessons: number
+}
+
+export interface SpaceBrief {
+  id: string
+  name: string
+  icon: string
+  kind: string
+  status: string
+  order: number
+  tagline: string
+}
+
+export interface FrameworkInfo {
+  id: string
+  name: string
+  kind: string
+  summary: string
+  official_url: string
+  used_by_spaces: string[]
+}
+
+export interface SpaceLaneContent {
+  summary: string
+  outcomes: string[]
+}
+
+export interface LearningSpace extends SpaceBrief {
+  goal: string
+  audience: string
+  estimated_weeks: number
+  prerequisites: string[]
+  related_spaces: string[]
+  outcomes: string[]
+  lanes: {
+    theory: SpaceLaneContent
+    lab: SpaceLaneContent
+    engineering: SpaceLaneContent
+  }
+  toolkit_refs: string[]
+  frameworks: FrameworkInfo[]
+  framework_count: number
+  progress: SpaceProgress
+  prerequisites_info: SpaceBrief[]
+  related_info: SpaceBrief[]
+  lane_summaries: Record<string, string>
+  curriculum_meta: {
+    title: string
+    subtitle: string
+    estimated_weeks: number
+    totals: CurriculumData['totals']
+    stage_count: number
+  } | null
+  lanes_meta?: Record<string, LaneInfo>
+  framework_lane_meta?: LaneInfo
+  mastery_levels?: MasteryLevel[]
+  newbie_mode?: string[]
+}
+
+export interface SpacesResponse {
+  version: number
+  updated_at: string
+  total: number
+  items: LearningSpace[]
+  lanes: Record<string, LaneInfo>
+  framework_lane: LaneInfo
+  mastery_levels: MasteryLevel[]
+  newbie_mode: string[]
+  frameworks_total: number
+}
+
 export const TRACK_LABELS: Record<string, string> = {
   tool: '工具线 · Transformers 实战',
   principle: '原理线 · 现代 LLM 组件',

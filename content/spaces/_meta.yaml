@@ -1,0 +1,45 @@
+version: 1
+updated_at: "2026-12-24"
+lanes:
+  theory:
+    code: T
+    name: "理论线"
+    question: "懂：Why / What"
+    description: "原理、数学、协议、架构与取舍。完成标准：测验 + 口述 + 能说明适用边界。"
+  lab:
+    code: L
+    name: "实验落地线"
+    question: "练：How / Verify"
+    description: "最小可运行实验、代码判例与对照实验。完成标准：能独立重跑、改一个变量并解释结果。"
+  engineering:
+    code: E
+    name: "工程实践线"
+    question: "做成品：Build / Ship / Run"
+    description: "在真实平台或项目中完成需求→设计→实现→测试→评测→文档→复盘，留下可验收证据链。"
+framework_lane:
+  code: F
+  name: "工具与框架辅线"
+  question: "会用 / 会选 / 会排错"
+  description: "工具、SDK 与框架的用法、坑和选型。按需引用共享工具卡，不单独占主线进度。"
+mastery_levels:
+  - key: aware
+    label: "认识"
+    description: "知道它是什么、解决什么问题。"
+  - key: understand
+    label: "理解"
+    description: "能解释原理、前提与适用边界。"
+  - key: do
+    label: "会做"
+    description: "能复现最小示例并独立解决基本问题。"
+  - key: deliver
+    label: "会交付"
+    description: "能在真实项目中完成通过验收的交付物。"
+  - key: transfer
+    label: "会迁移 / 会教"
+    description: "能在新场景选型、拆解、排错并讲清取舍。"
+newbie_mode:
+  - "先做 5–10 分钟诊断，跳过已掌握内容。"
+  - "默认只显示当前下一步：1 个理论章节 + 1 个实验 + 1 个轻量工程任务。"
+  - "工具框架 F 只在本章节需要时出现；高级模式再展开完整矩阵。"
+  - "项目管理先使用最小闭环：每日 1 项 + 每周 15 分钟复盘。"
+  - "采用引导式提示：先思路、再提示、再局部代码，最后才给完整示例。"

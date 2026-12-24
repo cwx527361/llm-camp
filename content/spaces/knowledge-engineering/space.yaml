@@ -1,0 +1,35 @@
+id: knowledge-engineering
+kind: domain
+name: "知识工程"
+icon: "🧩"
+order: 3
+status: planned
+tagline: "把资料、学习与工作经验沉淀成可检索、可连接、可复用、可演进的个人知识资产。"
+goal: "建立个人知识模型与经验库，打通输入、组织、链接、检索、复习与输出的完整知识闭环。"
+audience: "想长期沉淀知识、搭建第二大脑与个人知识系统的学习者。"
+estimated_weeks: 3
+prerequisites: []
+related_spaces: [llm-core, agent-engineering, data-engineering, project-management]
+outcomes:
+  - "能设计个人知识本体、原子笔记、经验卡与 MOC"
+  - "能建立来源/版本/许可可追溯的知识库与链接图谱"
+  - "能让课程、笔记、经验进入统一检索与复习闭环"
+  - "能用指标治理知识质量：孤儿、重复、引用与更新"
+lanes:
+  theory:
+    summary: "个人知识管理、知识建模/本体、链接与图谱、来源/版本、STAR-R 经验建模、知识检索与质量治理。"
+    outcomes:
+      - "能解释原子笔记、MOC、双向链接、 provenance 与知识复利"
+      - "能为个人领域设计实体、关系与分类，并知道何时保持简单"
+  lab:
+    summary: "笔记模板、Inbox→原子笔记流程、类型化链接、知识卡与 FSRS、小型知识 RAG 检索对照。"
+    outcomes:
+      - "能把一份真实资料整理为可检索、可复习的知识卡"
+      - "能对比 FTS 与语义检索在个人语料上的召回与解释性"
+  engineering:
+    summary: "落地个人知识系统：vault 文件真源 + 索引、Inbox/笔记/链接/搜索、经验库、版本/备份与 AI 陪学联动。"
+    outcomes:
+      - "能交付可备份、可迁移、带质量指标的个人知识库"
+      - "能让经验卡驱动个性化讲解、题库与项目任务草稿"
+toolkit_refs: [markdown, json-schema, sqlalchemy, sqlite-fts5, fastapi, git]
+

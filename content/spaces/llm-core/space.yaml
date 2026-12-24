@@ -1,0 +1,36 @@
+id: llm-core
+kind: core
+name: "LLM 核心"
+icon: "🧠"
+order: 1
+status: active
+tagline: "从 Transformer 直觉到预训练、SFT/LoRA、对齐与推理；用 MiniMind 把模型训练链路跑通。"
+goal: "理解大模型的核心结构与训练/推理原理，能在本地完成可复现的小模型实验和项目交付。"
+audience: "想系统掌握 LLM 原理与训练实践的学习者；需要 Python 基础或先完成 Starter 桥接。"
+estimated_weeks: 10
+prerequisites: []
+related_spaces: [starter, agent-engineering, knowledge-engineering, data-engineering, project-management, architecture]
+outcomes:
+  - "能解释 Attention、RoPE、RMSNorm、GQA、SwiGLU 等组件的原理与取舍"
+  - "能讲清 next-token 预训练、SFT、LoRA、DPO、GRPO 的目标与差异"
+  - "能运行 MiniMind tiny 预训练/后训练/推理实验并记录可复现证据"
+  - "能完成训练故障排查、评测与面试验证"
+lanes:
+  theory:
+    summary: "10 个深度单元 + 8 篇站内讲义，覆盖 Transformer 直觉、现代架构、预训练、后训练、推理与前沿。"
+    outcomes:
+      - "能推导注意力、RoPE、RMSNorm、SwiGLU、LoRA、DPO、GRPO 的核心公式"
+      - "能对比 MHA/GQA/MLA、预训练/SFT/对齐、训练/推理的动机与代价"
+  lab:
+    summary: "现有交互可视化实验室、4 个 Python 代码判分、3 个 CPU 对照实验、代码题与 MiniMind 实践步骤。"
+    outcomes:
+      - "能通过 softmax / attention / RMSNorm / KV Cache 代码实验"
+      - "能运行对照实验并解释参数变化对结果的影响"
+  engineering:
+    summary: "把实验整理成可复现项目：配置、数据、训练日志、checkpoint、评测与复盘。"
+    outcomes:
+      - "交付一份 tiny 训练/后训练对比报告与可复现实验记录"
+      - "能把失败排查过程写成工程复盘与经验卡"
+toolkit_refs: [pytorch, transformers, tokenizers, minimind, uv, pytest, ruff, mypy]
+curriculum_source: "curriculum.yaml"
+

@@ -1,0 +1,195 @@
+version: 1
+updated_at: "2026-12-24"
+frameworks:
+  - id: python
+    name: "Python 3"
+    kind: language
+    summary: "平台与教学实验的统一语言；掌握函数、模块、虚拟环境与异常处理。"
+    official_url: "https://docs.python.org/3/"
+    used_by_spaces: [starter, data-engineering]
+  - id: uv
+    name: "uv"
+    kind: tool
+    summary: "Python 依赖与虚拟环境管理；本项目后端依赖入口。"
+    official_url: "https://docs.astral.sh/uv/"
+    used_by_spaces: [starter, llm-core, data-engineering]
+  - id: git
+    name: "Git"
+    kind: tool
+    summary: "本地版本管理、分支/提交/回滚；个人知识与代码的版本底座。"
+    official_url: "https://git-scm.com/doc"
+    used_by_spaces: [starter, knowledge-engineering, project-management]
+  - id: github-actions
+    name: "GitHub Actions"
+    kind: tool
+    summary: "CI 自动化：lint、测试、内容校验与构建。"
+    official_url: "https://docs.github.com/actions"
+    used_by_spaces: [project-management, architecture]
+  - id: github-projects
+    name: "GitHub Issues / Projects"
+    kind: tool
+    summary: "任务、里程碑与看板；把学习/工程目标拆成可追踪事务。"
+    official_url: "https://docs.github.com/issues"
+    used_by_spaces: [project-management]
+  - id: markdown
+    name: "Markdown + YAML"
+    kind: format
+    summary: "内容与个人知识文件的第一公民格式：可读、可 diff、可迁移。"
+    official_url: "https://commonmark.org/help/"
+    used_by_spaces: [starter, knowledge-engineering, project-management]
+  - id: json-schema
+    name: "JSON Schema / Pydantic"
+    kind: library
+    summary: "为提示词输出、工具参数与内容 frontmatter 提供结构化契约校验。"
+    official_url: "https://docs.pydantic.dev/"
+    used_by_spaces: [starter, agent-engineering, knowledge-engineering, architecture]
+  - id: pytest
+    name: "pytest"
+    kind: tool
+    summary: "本地实验与工程交付的自动化测试底座。"
+    official_url: "https://docs.pytest.org/"
+    used_by_spaces: [llm-core, agent-engineering, data-engineering]
+  - id: ruff
+    name: "Ruff"
+    kind: tool
+    summary: "快速 lint 与格式化，作为 Python 代码质量门。"
+    official_url: "https://docs.astral.sh/ruff/"
+    used_by_spaces: [llm-core]
+  - id: mypy
+    name: "mypy"
+    kind: tool
+    summary: "静态类型检查，尽早发现接口和数据结构错误。"
+    official_url: "https://mypy.readthedocs.io/"
+    used_by_spaces: [llm-core]
+  - id: fastapi
+    name: "FastAPI"
+    kind: framework
+    summary: "本项目后端 API 框架：类型化路由、依赖注入、OpenAPI 文档。"
+    official_url: "https://fastapi.tiangolo.com/"
+    used_by_spaces: [agent-engineering, knowledge-engineering, data-engineering, architecture]
+  - id: pytorch
+    name: "PyTorch"
+    kind: framework
+    summary: "张量、自动求导与模型训练；LLM 核心实验的主框架。"
+    official_url: "https://pytorch.org/"
+    used_by_spaces: [llm-core]
+  - id: transformers
+    name: "Hugging Face Transformers"
+    kind: library
+    summary: "加载与推理预训练模型、tokenizer、pipeline 的标准库。"
+    official_url: "https://huggingface.co/docs/transformers"
+    used_by_spaces: [llm-core]
+  - id: tokenizers
+    name: "Hugging Face Tokenizers"
+    kind: library
+    summary: "BPE/Unigram 子词分词器训练与编解码。"
+    official_url: "https://huggingface.co/docs/tokenizers"
+    used_by_spaces: [llm-core]
+  - id: minimind
+    name: "MiniMind"
+    kind: project
+    summary: "从零训练小 LLM 的实践主线：模型、预训练、SFT、LoRA、对齐与推理脚本。"
+    official_url: "https://github.com/jingyaogong/minimind"
+    used_by_spaces: [llm-core]
+  - id: lmstudio-openai-api
+    name: "LM Studio · OpenAI 兼容 API"
+    kind: service
+    summary: "本地模型服务端点（/v1/models、chat/completions、embeddings），本地优先原则的载体。"
+    official_url: "https://lmstudio.ai/docs"
+    used_by_spaces: [starter, agent-engineering]
+  - id: mcp-sdk
+    name: "MCP Python SDK"
+    kind: sdk
+    summary: "Model Context Protocol 的客户端/服务端实现；把本地能力暴露为工具与资源。"
+    official_url: "https://modelcontextprotocol.io/"
+    used_by_spaces: [agent-engineering]
+  - id: a2a-sdk
+    name: "A2A Protocol / SDK"
+    kind: protocol-sdk
+    summary: "Agent-to-Agent 的任务发现、委派、状态与 Artifacts 协作协议。"
+    official_url: "https://a2a-protocol.org/"
+    used_by_spaces: [agent-engineering]
+  - id: openai-agents-sdk
+    name: "OpenAI Agents SDK"
+    kind: framework
+    summary: "工具调用、Agent Loop、handoff 与 tracing 的轻量实现参考。"
+    official_url: "https://openai.github.io/openai-agents-python/"
+    used_by_spaces: [agent-engineering, architecture]
+  - id: langgraph
+    name: "LangGraph"
+    kind: framework
+    summary: "用图/状态机编排多步 Agent 与持久化执行；作为 Agent Loop 的对照框架。"
+    official_url: "https://github.com/langchain-ai/langgraph"
+    used_by_spaces: [agent-engineering]
+  - id: sqlalchemy
+    name: "SQLAlchemy 2"
+    kind: framework
+    summary: "SQLAlchemy 2 的 ORM 与 Core；本项目数据模型与查询层。"
+    official_url: "https://docs.sqlalchemy.org/"
+    used_by_spaces: [knowledge-engineering, data-engineering, architecture]
+  - id: alembic
+    name: "Alembic"
+    kind: tool
+    summary: "数据库 schema 迁移与版本控制。"
+    official_url: "https://alembic.sqlalchemy.org/"
+    used_by_spaces: [data-engineering, architecture]
+  - id: sqlite
+    name: "SQLite"
+    kind: database
+    summary: "本地优先的单文件数据库：WAL、FTS5、事务与迁移。"
+    official_url: "https://www.sqlite.org/docs.html"
+    used_by_spaces: [data-engineering]
+  - id: sqlite-fts5
+    name: "SQLite FTS5"
+    kind: library
+    summary: "本地全文检索索引；当前 RAG 检索的基础。"
+    official_url: "https://www.sqlite.org/fts5.html"
+    used_by_spaces: [knowledge-engineering, data-engineering]
+  - id: duckdb
+    name: "DuckDB"
+    kind: database
+    summary: "本地分析型 SQL；适合个人数据集的列式分析与 ETL 实验。"
+    official_url: "https://duckdb.org/"
+    used_by_spaces: [data-engineering]
+  - id: polars
+    name: "Polars"
+    kind: library
+    summary: "高性能 DataFrame 与惰性查询；个人数据清洗/聚合的对照选择。"
+    official_url: "https://pola.rs/"
+    used_by_spaces: [data-engineering]
+  - id: pandas
+    name: "pandas"
+    kind: library
+    summary: "经典数据处理库；用于快速探索与对照，不是唯一选择。"
+    official_url: "https://pandas.pydata.org/docs/"
+    used_by_spaces: [data-engineering]
+  - id: mermaid
+    name: "Mermaid"
+    kind: tool
+    summary: "在 Markdown 中绘制流程图、时序图与架构图。"
+    official_url: "https://mermaid.js.org/"
+    used_by_spaces: [architecture]
+  - id: c4-structurizr
+    name: "C4 Model / Structurizr"
+    kind: tool
+    summary: "用 Context/Container/Component/Code 分层描述架构，并以模型驱动生成视图。"
+    official_url: "https://structurizr.com/"
+    used_by_spaces: [architecture]
+  - id: openapi-spec
+    name: "OpenAPI Specification"
+    kind: standard
+    summary: "接口契约与文档标准；契约测试和代码生成的依据。"
+    official_url: "https://swagger.io/specification/"
+    used_by_spaces: [architecture]
+  - id: opentelemetry
+    name: "OpenTelemetry"
+    kind: standard
+    summary: "Trace/Log/Metric 的可观测性约定；Agent/Harness 的 tracing 参考。"
+    official_url: "https://opentelemetry.io/docs/"
+    used_by_spaces: [architecture]
+  - id: adr-template
+    name: "ADR（Architecture Decision Record）"
+    kind: practice
+    summary: "记录架构决策的背景、备选方案、取舍与后果，可追溯可复盘。"
+    official_url: "https://adr.github.io/"
+    used_by_spaces: [project-management, architecture]

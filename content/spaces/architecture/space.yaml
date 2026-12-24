@@ -1,0 +1,34 @@
+id: architecture
+kind: domain
+name: "架构"
+icon: "🏛"
+order: 6
+status: planned
+tagline: "从会写代码到能设计与演进系统：边界、接口、质量属性、取舍与架构评审。"
+goal: "理解架构的基本问题与权衡方法，能在真实个人平台或项目中完成一次可评审的架构改进。"
+audience: "有基础编程/项目经验，准备向系统设计、技术负责人或 Agent/平台架构发展的学习者。"
+estimated_weeks: 3
+prerequisites: [llm-core]
+related_spaces: [agent-engineering, knowledge-engineering, data-engineering, project-management]
+outcomes:
+  - "能用质量属性与约束驱动架构决策，而不是只背名词"
+  - "能画清模块边界、接口契约、数据流与依赖方向"
+  - "能比较单体/模块化、同步/异步、批/流、集中/分布等方案"
+  - "能做一次带 ADR、迁移/回滚、可观测性与复盘的架构改进"
+lanes:
+  theory:
+    summary: "架构目标与质量属性、模块化/耦合内聚、边界与接口、数据流、C4/DDD/ADR、容量与失败模式、演进与技术债。"
+    outcomes:
+      - "能解释高可用、一致性、性能、安全、可维护性之间的取舍"
+      - "能说出 C4/DDD/ADR 的适用场景与不适用场景"
+  lab:
+    summary: "用 C4/Mermaid 画当前平台架构；做边界/接口设计；对比同步与异步、容量估算、故障注入与降级。"
+    outcomes:
+      - "能产出可评审的架构图、接口契约与一页 ADR"
+      - "能通过一个小实验验证性能或可靠性假设"
+  engineering:
+    summary: "在真实平台或项目中交付一次架构改动：接口/契约测试、数据迁移、可观测性、feature flag/回滚、评审与复盘。"
+    outcomes:
+      - "能完成带自动测试和回滚方案的架构迁移"
+      - "能用 ADR 与数据证据解释当时的设计选择与演进"
+toolkit_refs: [mermaid, c4-structurizr, openapi-spec, json-schema, opentelemetry, fastapi, adr-template, github-actions]

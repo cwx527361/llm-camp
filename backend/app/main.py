@@ -11,6 +11,7 @@ from app.api.routes import (
     learning,
     lessons,
     meta,
+    spaces,
     tutor,
 )
 from app.api.routes import settings as settings_routes
@@ -63,6 +64,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(tutor.router, prefix="/api")
     app.include_router(curriculum.router, prefix="/api")
     app.include_router(lessons.router, prefix="/api")
+    app.include_router(spaces.router, prefix="/api")
     return app
 
 

@@ -11,6 +11,8 @@ import { ResourcesPage } from './pages/ResourcesPage'
 import { ReviewPage } from './pages/ReviewPage'
 import { RoadmapPage } from './pages/RoadmapPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { SpaceDetailPage } from './pages/SpaceDetailPage'
+import { SpacesPage } from './pages/SpacesPage'
 import { TutorPage } from './pages/TutorPage'
 import { UnitPage } from './pages/UnitPage'
 import { UnitsPage } from './pages/UnitsPage'
@@ -19,6 +21,7 @@ type NavItem = { to: string; label: string; end?: boolean }
 
 const NAV: NavItem[] = [
   { to: '/', label: '仪表盘', end: true },
+  { to: '/spaces', label: '学习空间' },
   { to: '/roadmap', label: '学习路线' },
   { to: '/resources', label: '资源库' },
   { to: '/units', label: '单元' },
@@ -112,6 +115,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/roadmap" element={<RoadmapPage />} />
+          <Route path="/spaces" element={<SpacesPage />} />
+          <Route path="/spaces/:spaceId" element={<SpaceDetailPage />} />
           <Route path="/resources" element={<ResourcesPage />} />
           <Route path="/units" element={<UnitsPage />} />
           <Route path="/units/:slug" element={<UnitPage />} />

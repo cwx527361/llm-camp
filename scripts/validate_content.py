@@ -162,6 +162,67 @@ class LessonMetaModel(BaseModel):
     version: int = 1
 
 
+class LaneModel(BaseModel):
+    summary: str = Field(min_length=1)
+    outcomes: list[str] = Field(min_length=1)
+
+
+class SpaceLanesModel(BaseModel):
+    theory: LaneModel
+    lab: LaneModel
+    engineering: LaneModel
+
+
+class SpaceModel(BaseModel):
+    id: str
+    kind: Literal["bridge", "core", "domain", "crosscutting"]
+    name: str
+    icon: str = ""
+    order: int = Field(ge=0)
+    status: Literal["active", "planned"]
+    tagline: str
+    goal: str
+    audience: str = ""
+    estimated_weeks: float = Field(gt=0)
+    prerequisites: list[str] = Field(default_factory=list)
+    related_spaces: list[str] = Field(default_factory=list)
+    outcomes: list[str] = Field(min_length=1)
+    lanes: SpaceLanesModel
+    toolkit_refs: list[str] = Field(default_factory=list)
+    curriculum_source: str | None = None
+
+
+class FrameworkModel(BaseModel):
+    id: str
+    name: str
+    kind: str
+    summary: str
+    official_url: str = Field(pattern=r"^https?://")
+    used_by_spaces: list[str] = Field(default_factory=list)
+
+
+class LaneInfoModel(BaseModel):
+    code: str
+    name: str
+    question: str
+    description: str
+
+
+class MasteryLevelModel(BaseModel):
+    key: str
+    label: str
+    description: str
+
+
+class SpacesMetaModel(BaseModel):
+    version: int = 1
+    updated_at: str
+    lanes: dict[str, LaneInfoModel]
+    framework_lane: LaneInfoModel
+    mastery_levels: list[MasteryLevelModel] = Field(min_length=1)
+    newbie_mode: list[str] = Field(min_length=1)
+
+
 def parse_front_matter(text: str) -> tuple[dict[str, Any], str]:
     if not text.startswith("---"):
         raise ValueError("missing YAML front matter")
@@ -456,6 +517,90 @@ def validate() -> int:
         except (yaml.YAMLError, ValidationError) as exc:
             errors.append(f"{plan_path}: {exc}")
 
+    framework_ids: set[str] = set()
+    frameworks_path = CONTENT_DIR / "frameworks" / "registry.yaml"
+    frameworks: list[FrameworkModel] = []
+    if not frameworks_path.exists():
+        errors.append(f"missing frameworks registry: {frameworks_path}")
+    else:
+        try:
+            raw_frameworks = yaml.safe_load(frameworks_path.read_text(encoding="utf-8")) or {}
+            for item in raw_frameworks.get("frameworks") or []:
+                framework = FrameworkModel.model_validate(item)
+                if framework.id in framework_ids:
+                    errors.append(f"{frameworks_path}: duplicated framework id {framework.id}")
+                framework_ids.add(framework.id)
+                frameworks.append(framework)
+        except (yaml.YAMLError, ValidationError) as exc:
+            errors.append(f"{frameworks_path}: {exc}")
+
+    space_ids: set[str] = set()
+    space_orders: list[int] = []
+    space_count = 0
+    spaces_meta_path = CONTENT_DIR / "spaces" / "_meta.yaml"
+    if not spaces_meta_path.exists():
+        errors.append(f"missing spaces meta: {spaces_meta_path}")
+    else:
+        try:
+            SpacesMetaModel.model_validate(
+                yaml.safe_load(spaces_meta_path.read_text(encoding="utf-8")) or {}
+            )
+        except (yaml.YAMLError, ValidationError) as exc:
+            errors.append(f"{spaces_meta_path}: {exc}")
+
+    spaces_dir = CONTENT_DIR / "spaces"
+    raw_spaces: list[tuple[Path, SpaceModel]] = []
+    if spaces_dir.exists():
+        for path in sorted(spaces_dir.glob("*/space.yaml")):
+            try:
+                space = SpaceModel.model_validate(
+                    yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+                )
+            except (yaml.YAMLError, ValidationError) as exc:
+                errors.append(f"{path}: {exc}")
+                continue
+            space_count += 1
+            raw_spaces.append((path, space))
+            if space.id in space_ids:
+                errors.append(f"{path}: duplicated space id {space.id}")
+            space_ids.add(space.id)
+            space_orders.append(space.order)
+            if path.parent.name != space.id:
+                errors.append(f"{path}: directory name must match space id {space.id}")
+            for fid in space.toolkit_refs:
+                if framework_ids and fid not in framework_ids:
+                    errors.append(f"{path}: space references unknown framework {fid}")
+            if space.curriculum_source:
+                if not (CONTENT_DIR / space.curriculum_source).exists():
+                    errors.append(
+                        f"{path}: curriculum_source not found: {space.curriculum_source}"
+                    )
+
+    if len(space_orders) != len(set(space_orders)):
+        errors.append(f"{spaces_dir}: space order values must be unique")
+    for path, space in raw_spaces:
+        for other_id in [*space.prerequisites, *space.related_spaces]:
+            if other_id not in space_ids:
+                errors.append(f"{path}: space references unknown space {other_id}")
+    for framework in frameworks:
+        for sid in framework.used_by_spaces:
+            if sid not in space_ids:
+                errors.append(
+                    f"{frameworks_path}: framework {framework.id} used_by unknown space {sid}"
+                )
+    expected_space_ids = {
+        "starter",
+        "llm-core",
+        "agent-engineering",
+        "knowledge-engineering",
+        "data-engineering",
+        "project-management",
+        "architecture",
+    }
+    if space_ids and not expected_space_ids <= space_ids:
+        missing = sorted(expected_space_ids - space_ids)
+        errors.append(f"{spaces_dir}: missing expected spaces: {', '.join(missing)}")
+
     if errors:
         print(f"❌ content validation failed ({len(errors)} errors)")
         for err in errors:
@@ -466,7 +611,8 @@ def validate() -> int:
         "✅ content validation passed: "
         f"{len(units)} units, {len(seen_qids)} questions, {frontier_count} frontier items, "
         f"{stage_count} stages, {module_count} modules, "
-        f"{len(resource_ids)} resources, {lesson_count} lessons, {plan_count} plans"
+        f"{len(resource_ids)} resources, {lesson_count} lessons, {plan_count} plans, "
+        f"{space_count} spaces, {len(framework_ids)} frameworks"
     )
     return 0
 

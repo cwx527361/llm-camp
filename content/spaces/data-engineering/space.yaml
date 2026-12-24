@@ -1,0 +1,35 @@
+id: data-engineering
+kind: domain
+name: "数据工程"
+icon: "🛠"
+order: 4
+status: planned
+tagline: "让个人数据可靠、可复现、可追溯地流入知识库、Agent 与评测。"
+goal: "掌握本地优先的数据建模、来源接入、管线与索引、质量/血缘和备份恢复，并交付一条真实数据管线。"
+audience: "想补齐数据建模、SQL、ETL/ELT、数据质量与可观测性的学习者。"
+estimated_weeks: 3
+prerequisites: []
+related_spaces: [llm-core, agent-engineering, knowledge-engineering, project-management, architecture]
+outcomes:
+  - "能设计 SQLite/DuckDB 数据模型与增量数据管线"
+  - "能实现来源快照、去重、幂等 Job、索引与血缘"
+  - "能定义并监控数据质量指标与故障恢复"
+  - "能平衡性能、存储、隐私与可迁移性"
+lanes:
+  theory:
+    summary: "数据建模/SQL、批与增量处理、索引/检索数据、数据质量、血缘、可观测性、治理备份与隐私。"
+    outcomes:
+      - "能解释 ETL/ELT、幂等、增量索引、数据质量维度与血缘"
+      - "能比较 SQLite/DuckDB/向量索引在个人规模的取舍"
+  lab:
+    summary: "SQL/建模练习、来源解析与切块、FTS/检索对照、质量检查脚本、一次快照导入。"
+    outcomes:
+      - "能写出可重复运行的导入/校验脚本并定位脏数据"
+      - "能测量索引大小、重建耗时与检索质量"
+  engineering:
+    summary: "实现平台数据管线：来源登记/快照、清洗去重、幂等 Job 与重试、增量索引、质量/血缘报告、备份恢复演练。"
+    outcomes:
+      - "交付带监控指标、失败重试和恢复演练的数据管线"
+      - "能为 schema 变更编写迁移并验证回滚"
+toolkit_refs: [python, uv, sqlite, sqlalchemy, alembic, duckdb, polars, pandas, pytest, fastapi, sqlite-fts5]
+

@@ -1,0 +1,35 @@
+id: project-management
+kind: crosscutting
+name: "项目管理"
+icon: "📋"
+order: 5
+status: planned
+tagline: "把目标变成可交付成果：范围、拆解、里程碑、风险、复盘与作品证据链。"
+goal: "用最小但完整的项目管理闭环管理个人学习与工程项目，并形成可展示的作品集。"
+audience: "所有学习者；从第一天就使用轻量版，随着项目复杂度逐步加深。"
+estimated_weeks: 1
+prerequisites: []
+related_spaces: [starter, llm-core, agent-engineering, knowledge-engineering, data-engineering, architecture]
+outcomes:
+  - "能把模糊目标写成可验收的项目章程与里程碑"
+  - "能做任务拆解、依赖、估时、风险与决策日志"
+  - "能主持周复盘/事后复盘并持续迭代"
+  - "能把学习/工程成果整理成作品集与面试故事"
+lanes:
+  theory:
+    summary: "范围/WBS/依赖、估时与容量、风险与决策日志、评审、复盘、作品与证据链。"
+    outcomes:
+      - "能解释里程碑、依赖、关键路径、缓冲与风险的区别"
+      - "能区分任务完成、项目验收与作品表达的差异"
+  lab:
+    summary: "项目章程、WBS、周计划、风险清单、决策日志、小迭代演练与一次事后复盘。"
+    outcomes:
+      - "能把一个学习目标拆成 2 周内可完成的任务"
+      - "能写出包含数据与下一步假设的复盘"
+  engineering:
+    summary: "真实管理一个跨空间里程碑：需求→排期→Issue/PR/CI→范围/风险变更→验收→复盘→作品集。"
+    outcomes:
+      - "能交付可追溯的项目看板、决策记录与验收证据"
+      - "能把项目讲成 3 分钟问题-方案-结果故事"
+toolkit_refs: [git, github-projects, github-actions, adr-template, markdown]
+

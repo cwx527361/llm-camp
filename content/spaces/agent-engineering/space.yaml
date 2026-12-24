@@ -1,0 +1,37 @@
+id: agent-engineering
+kind: domain
+name: "Agent 工程"
+icon: "🤖"
+order: 2
+status: planned
+tagline: "从 Prompt 到 Harness：把模型变成会用工具、能循环、可评测、能协作的可靠 Agent。"
+goal: "掌握 Agent 工程的关键部件与权衡，并能在本地平台交付一个带 Trace、评测与安全边界的 Agent 功能。"
+audience: "已理解 LLM 基础、准备把模型接进真实工作流的学习者。"
+estimated_weeks: 3
+prerequisites: [llm-core]
+related_spaces: [knowledge-engineering, data-engineering, project-management, architecture]
+outcomes:
+  - "能设计和评测 Prompt/Context，而不是凭感觉改提示词"
+  - "能搭建并评估 RAG、工具调用与 MCP 工具"
+  - "能实现带预算、Trace、审批的 Agent Loop/Harness"
+  - "能区分 MCP 与 A2A，并实现最小 A2A 任务委派"
+  - "能设计有评测门禁的受控自我改进（bounded RSI）"
+lanes:
+  theory:
+    summary: "Prompt/Context、RAG、Tool Use、MCP、A2A、Loop、Harness、Memory、RSI 与 Agent 评测安全。"
+    outcomes:
+      - "能区分 Agent Loop、学习 Loop、评测 Loop 与改进 Loop"
+      - "能说明 MCP 与 A2A 的边界、Loop 的终止条件与 Harness 的职责"
+      - "能解释受控 RSI 的收益、风险与门禁设计"
+  lab:
+    summary: "Prompt 版本与评测、RAG 检索/拒答测试、最小 MCP Server、最小 Agent Loop Trace、最小 A2A handoff。"
+    outcomes:
+      - "能跑通并评测一个最小 RAG 与工具调用流程"
+      - "能记录每一步 plan/tool/result/token Trace 并复现实验"
+  engineering:
+    summary: "在真实平台交付一个完整 Agent 功能：工具白名单、审批、审计、Trace、预算、Eval Suite、降级与文档复盘。"
+    outcomes:
+      - "能把知识/学习工具通过 MCP 接入 AI 助手并加权限与评测"
+      - "能完成 A2A Reviewer 协作或受控 Prompt/技能改进门禁"
+toolkit_refs: [lmstudio-openai-api, json-schema, mcp-sdk, a2a-sdk, openai-agents-sdk, langgraph, fastapi, pytest]
+
