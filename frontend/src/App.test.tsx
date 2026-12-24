@@ -242,7 +242,7 @@ function renderApp(path = '/') {
 describe('App shell', () => {
   it('renders navigation and title', () => {
     renderApp()
-    expect(screen.getAllByText('llm-camp').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('LLM Camp').length).toBeGreaterThan(0)
     expect(screen.getByText('学习空间')).toBeInTheDocument()
     expect(screen.getByText('学习路线')).toBeInTheDocument()
     expect(screen.getByText('知识库')).toBeInTheDocument()

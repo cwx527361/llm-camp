@@ -71,8 +71,19 @@ export default function App() {
   return (
     <div className="flex min-h-screen bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <aside className="sticky top-0 flex h-screen w-56 shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/50">
-        <div className="text-lg font-bold">llm-camp</div>
-        <div className="text-xs text-slate-500">本地 LLM 训练营</div>
+        <div className="flex items-center gap-2.5">
+          <img
+            src="/logo-mark.svg"
+            alt=""
+            className="h-10 w-10 shrink-0 rounded-[10px] shadow-sm"
+          />
+          <div className="min-w-0">
+            <div className="truncate text-lg font-extrabold leading-tight tracking-tight">
+              LLM Camp
+            </div>
+            <div className="truncate text-[11px] text-slate-500">个人学习空间 · 知识沉淀</div>
+          </div>
+        </div>
         <nav className="mt-6 flex flex-col gap-1">
           {NAV.map((item) => (
             <NavLink
@@ -104,7 +115,10 @@ export default function App() {
       </aside>
       <main className="min-w-0 flex-1">
         <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/90 px-6 py-3 text-sm backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
-          <span className="font-medium">llm-camp</span>
+          <span className="flex items-center gap-2 font-medium">
+            <img src="/logo-mark.svg" alt="" className="h-5 w-5 rounded-md" />
+            LLM Camp
+          </span>
           <span className="flex items-center gap-2">
             <span
               className={`inline-block h-2 w-2 rounded-full ${

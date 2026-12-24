@@ -1,8 +1,12 @@
-# llm-camp
+# LLM Camp
+
+<img src="brand/logo-primary.svg" alt="LLM Camp — 个人学习空间 · 知识沉淀" width="460" />
 
 [![CI](https://github.com/cwx527361/llm-camp/actions/workflows/ci.yml/badge.svg)](https://github.com/cwx527361/llm-camp/actions/workflows/ci.yml)
 
-本地运行的大模型学习训练营：把 transformers.run、minimind.wiki、MiniMind 与 2026 前沿技术，做成可学、可练、可测、可面试的本地工作台。
+本地运行的个人学习空间与知识沉淀平台：把 transformers.run、minimind.wiki、MiniMind 与 2026 前沿技术，做成可学、可练、可测、可面试、可沉淀的本地工作台。
+
+> 品牌标识与使用规范见 [brand/README.md](brand/README.md)。
 
 - 技术栈：FastAPI + SQLite + React/Vite + LM Studio（可选）
 - 开发方式：Spec-Driven Development（[Spec Kit](https://github.com/github/spec-kit)）

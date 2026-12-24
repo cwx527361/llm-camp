@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 240" role="img" aria-label="LLM Camp 单色标志">
+  <g transform="translate(52 22) scale(0.34)">
+    <circle cx="358" cy="196" r="88" fill="none" stroke="#0F172A" stroke-opacity="0.35" stroke-width="2.5" stroke-dasharray="5 15" stroke-linecap="round"/>
+    <g fill="none" stroke="#0F172A" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" opacity="0.92">
+      <path d="M132 364 C206 372 226 330 262 280 C292 238 316 210 352 198"/>
+      <path d="M174 300 C234 306 252 274 284 242 C308 218 330 202 352 198"/>
+      <path d="M216 236 C252 240 272 224 298 208 C320 194 334 194 352 198"/>
+    </g>
+    <circle cx="132" cy="364" r="16" fill="#0F172A"/><circle cx="126" cy="358" r="4" fill="#FFFFFF" opacity="0.55"/><circle cx="174" cy="300" r="16" fill="#0F172A"/><circle cx="168" cy="294" r="4" fill="#FFFFFF" opacity="0.55"/><circle cx="216" cy="236" r="16" fill="#0F172A"/><circle cx="210" cy="230" r="4" fill="#FFFFFF" opacity="0.55"/>
+    <path d="M358 136 Q368 182 416 196 Q368 210 358 256 Q348 210 300 196 Q348 182 358 136 Z" fill="#0F172A"/>
+  </g>
+  <text x="250" y="120" font-family="'Avenir Next', 'Inter', 'Helvetica Neue', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="76" font-weight="800" letter-spacing="-1.8" fill="#0F172A">LLM Camp</text>
+  <text x="254" y="166" font-family="'Avenir Next', 'Inter', 'Helvetica Neue', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="23" font-weight="500" letter-spacing="3.2" fill="#0F172A" fill-opacity="0.72">个人学习空间 · 知识沉淀</text>
+  <text x="254" y="196" font-family="'Avenir Next', 'Inter', 'Helvetica Neue', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="12.5" font-weight="600" letter-spacing="2.4" fill="#0F172A" fill-opacity="0.55">LEARNING · KNOWLEDGE · PRACTICE</text>
+</svg>
