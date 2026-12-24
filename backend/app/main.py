@@ -1,4 +1,5 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -23,6 +24,7 @@ from app.core.logging import setup_logging
 from app.db.migrate import run_migrations
 from app.db.session import build_engine, build_session_factory
 from app.services.content_sync import sync_content
+from app.services.frontier import run_frontier_scheduler
 from app.services.knowledge import sync_vault
 from app.services.rag import reindex_rag
 
@@ -43,8 +45,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             reindex_rag(session, settings.content_dir)
             sync_vault(session, settings.vault_dir)
             session.commit()
-        yield
-        engine.dispose()
+        scheduler_task: asyncio.Task[None] | None = None
+        if settings.frontier_scheduler_enabled:
+            scheduler_task = asyncio.create_task(
+                run_frontier_scheduler(
+                    session_factory,
+                    settings.content_dir,
+                    interval_seconds=settings.frontier_scheduler_interval_seconds,
+                    timeout=settings.frontier_http_timeout_seconds,
+                )
+            )
+        try:
+            yield
+        finally:
+            if scheduler_task is not None:
+                scheduler_task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await scheduler_task
+            engine.dispose()
 
     app = FastAPI(title=settings.app_name, version=settings.version, lifespan=lifespan)
     app.state.settings = settings

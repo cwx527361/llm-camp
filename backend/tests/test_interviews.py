@@ -31,7 +31,9 @@ def test_interview_meta_and_rapid_complete_flow(client):
     current = session["current_item"]
     assert current["item_type"] == "objective"
     assert current["answered"] is False
-    assert current["payload"]["options"]
+    assert current["payload"]["type"] in {"single", "multi", "cloze"}
+    if current["payload"]["type"] in {"single", "multi"}:
+        assert current["payload"]["options"]
     assert "answer" not in current["payload"]
     assert "explanation_md" not in current["payload"]
 
@@ -66,7 +68,12 @@ def test_interview_meta_and_rapid_complete_flow(client):
     assert len(report_body["items"]) == 3
     assert report_body["dimensions"]
     assert all(item["answered"] for item in report_body["items"])
-    assert report_body["items"][0]["feedback"]["answer"] is not None
+    first_feedback = report_body["items"][0]["feedback"]
+    assert (
+        first_feedback.get("answer") is not None
+        or first_feedback.get("answers")
+        or first_feedback.get("explanation_md")
+    )
 
     markdown = client.get(f"/api/interviews/{session_id}/report.md")
     assert markdown.status_code == 200

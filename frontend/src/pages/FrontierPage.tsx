@@ -1,9 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { apiGet, apiPost } from '../api'
+import { apiDelete, apiGet, apiPost, apiSend, formatDate } from '../api'
 import { Icon } from '../components/Icon'
-import type { FrontierEntry, FrontierListResponse } from '../types'
+import type {
+  FrontierEntry,
+  FrontierListResponse,
+  FrontierRefreshResponse,
+  FrontierSubscription,
+  FrontierSubscriptionsResponse,
+} from '../types'
 
 const CATEGORY_STYLES: Record<string, string> = {
   architecture: 'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300',
@@ -13,6 +19,7 @@ const CATEGORY_STYLES: Record<string, string> = {
   eval: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
   safety: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
   data: 'bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300',
+  discovered: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300',
 }
 
 const SOURCE_TYPE_LABELS: Record<string, string> = {
@@ -20,6 +27,38 @@ const SOURCE_TYPE_LABELS: Record<string, string> = {
   tech_report: '技术报告',
   blog: '工程博客',
   release: '规范 / 发布',
+}
+
+const INTERVAL_OPTIONS = [
+  { value: 30, label: '每 30 分钟' },
+  { value: 60, label: '每小时' },
+  { value: 360, label: '每 6 小时' },
+  { value: 720, label: '每 12 小时' },
+  { value: 1440, label: '每天' },
+  { value: 10080, label: '每周' },
+]
+
+const SOURCE_LABELS: Record<string, string> = {
+  arxiv: 'arXiv 论文',
+  hackernews: 'Hacker News',
+}
+
+function intervalLabel(minutes: number): string {
+  return INTERVAL_OPTIONS.find((option) => option.value === minutes)?.label ?? `每 ${minutes} 分钟`
+}
+
+function subscriptionStatusLabel(status: string | null): string {
+  if (status === 'ok') return '上次刷新成功'
+  if (status === 'partial') return '部分来源失败'
+  if (status === 'error') return '上次刷新失败'
+  return '尚未刷新'
+}
+
+function subscriptionStatusTone(status: string | null): string {
+  if (status === 'ok') return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+  if (status === 'partial') return 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
+  if (status === 'error') return 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
+  return 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
 }
 
 function chipClass(active: boolean): string {
@@ -65,17 +104,28 @@ function EntryDetail({
         <span className="rounded-full border border-slate-200 px-2 py-0.5 text-slate-500 dark:border-slate-700">
           {SOURCE_TYPE_LABELS[entry.source_type] ?? entry.source_type}
         </span>
-        {entry.status === 'verified' && (
+        {entry.origin === 'discovered' ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-cyan-100 px-2 py-0.5 font-medium text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300">
+            <Icon name="sparkles" size={12} />
+            自动检索{entry.keyword ? ` · ${entry.keyword}` : ''}
+          </span>
+        ) : entry.status === 'verified' ? (
           <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
             <Icon name="check-circle" size={12} />
             已核验
           </span>
-        )}
+        ) : null}
       </div>
 
       <h2 className="mt-3 text-xl font-bold leading-snug tracking-tight sm:text-2xl">
         {entry.title}
       </h2>
+      {(entry.authors?.length ?? 0) > 0 && (
+        <div className="mt-1.5 text-xs text-slate-500">
+          作者：{entry.authors?.slice(0, 5).join('、')}
+          {(entry.authors?.length ?? 0) > 5 ? ' 等' : ''}
+        </div>
+      )}
 
       <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-500">
         <span className="inline-flex items-center gap-1.5">
@@ -127,6 +177,11 @@ function EntryDetail({
       <p className="mt-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
         {entry.summary}
       </p>
+      {entry.origin === 'discovered' && (
+        <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+          卡片摘要来自外部检索结果的自动整理，可能存在遗漏或偏差；请以原始论文/讨论为准，精读后再决定是否沉淀为知识卡片。
+        </p>
+      )}
 
       <div className="mt-4 space-y-3">
         <section className="rounded-xl bg-slate-50 p-3.5 dark:bg-slate-950/50">
@@ -231,6 +286,12 @@ export function FrontierPage() {
   const [category, setCategory] = useState('all')
   const [minRelevance, setMinRelevance] = useState('all')
   const [query, setQuery] = useState('')
+  const [newKeyword, setNewKeyword] = useState('')
+  const [newSources, setNewSources] = useState<string[]>(['arxiv'])
+  const [newInterval, setNewInterval] = useState('360')
+  const [newMaxResults, setNewMaxResults] = useState('6')
+  const [subscriptionError, setSubscriptionError] = useState<string | null>(null)
+  const [refreshNotice, setRefreshNotice] = useState<{ text: string; error: boolean } | null>(null)
   const queryClient = useQueryClient()
 
   const listParams = useMemo(() => {
@@ -273,6 +334,102 @@ export function FrontierPage() {
       void queryClient.invalidateQueries({ queryKey: ['frontier'] })
     },
   })
+
+  const subscriptionsQuery = useQuery<FrontierSubscriptionsResponse>({
+    queryKey: ['frontier-subscriptions'],
+    queryFn: () => apiGet('/api/frontier/subscriptions'),
+  })
+
+  const refreshSubscriptionMutation = useMutation({
+    mutationFn: (subscriptionId: string) =>
+      apiPost<FrontierRefreshResponse>(
+        `/api/frontier/subscriptions/${encodeURIComponent(subscriptionId)}/refresh`,
+      ),
+    onSuccess: (result) => {
+      void queryClient.invalidateQueries({ queryKey: ['frontier-subscriptions'] })
+      void queryClient.invalidateQueries({ queryKey: ['frontier'] })
+      void queryClient.invalidateQueries({ queryKey: ['frontier-entry'] })
+      const hasErrors = result.errors.length > 0
+      setRefreshNotice({
+        text: hasErrors
+          ? `已刷新「${result.subscription.keyword}」：获取 ${result.fetched_count} 条（新增 ${result.new_count} 条）；${result.errors.join('；')}`
+          : `已刷新「${result.subscription.keyword}」：获取 ${result.fetched_count} 条（新增 ${result.new_count} 条）`,
+        error: hasErrors,
+      })
+    },
+    onError: (error) => {
+      setRefreshNotice({
+        text: `刷新失败：${error instanceof Error ? error.message : '未知错误'}`,
+        error: true,
+      })
+    },
+  })
+
+  const createSubscriptionMutation = useMutation({
+    mutationFn: (body: {
+      keyword: string
+      sources: string[]
+      interval_minutes: number
+      max_results: number
+    }) => apiPost<FrontierSubscription>('/api/frontier/subscriptions', body),
+  })
+
+  const toggleSubscriptionMutation = useMutation({
+    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
+      apiSend<FrontierSubscription>(
+        `/api/frontier/subscriptions/${encodeURIComponent(id)}`,
+        'PATCH',
+        { enabled },
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['frontier-subscriptions'] })
+    },
+  })
+
+  const deleteSubscriptionMutation = useMutation({
+    mutationFn: (subscriptionId: string) =>
+      apiDelete(`/api/frontier/subscriptions/${encodeURIComponent(subscriptionId)}`),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['frontier-subscriptions'] })
+      void queryClient.invalidateQueries({ queryKey: ['frontier'] })
+      setRefreshNotice(null)
+    },
+  })
+
+  const handleAddSubscription = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setSubscriptionError(null)
+    setRefreshNotice(null)
+    const keyword = newKeyword.trim()
+    if (!keyword) {
+      setSubscriptionError('请输入要追踪的关键词')
+      return
+    }
+    if (newSources.length === 0) {
+      setSubscriptionError('至少选择一个检索来源')
+      return
+    }
+    try {
+      const created = await createSubscriptionMutation.mutateAsync({
+        keyword,
+        sources: newSources,
+        interval_minutes: Number(newInterval),
+        max_results: Number(newMaxResults),
+      })
+      setNewKeyword('')
+      await refreshSubscriptionMutation.mutateAsync(created.id)
+    } catch (error) {
+      setSubscriptionError(error instanceof Error ? error.message : '添加订阅失败')
+    }
+  }
+
+  const toggleSource = (source: string) => {
+    setNewSources((current) =>
+      current.includes(source)
+        ? current.filter((value) => value !== source)
+        : [...current, source],
+    )
+  }
 
   const selectEntry = (entryId: string) => {
     const next = new URLSearchParams(searchParams)
@@ -318,7 +475,7 @@ export function FrontierPage() {
             <div className="mt-4 flex flex-wrap gap-2 text-[11px] text-slate-500">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/60 px-2.5 py-1 dark:border-slate-800 dark:bg-slate-900/40">
                 <Icon name="layers" size={13} className="text-indigo-500" />
-                {stats?.verified ?? '—'} 条已验证条目
+                {stats ? stats.verified + (stats.live ?? 0) : '—'} 条可读条目
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/60 px-2.5 py-1 dark:border-slate-800 dark:bg-slate-900/40">
                 <Icon name="check" size={13} className="text-emerald-500" />
@@ -335,6 +492,235 @@ export function FrontierPage() {
           </div>
         </div>
       </header>
+
+      <section className="space-y-4 rounded-2xl border border-indigo-200/70 bg-white p-4 shadow-sm sm:p-5 dark:border-indigo-900/60 dark:bg-slate-900">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-indigo-600 dark:text-indigo-400">
+              AUTO RADAR
+            </div>
+            <h2 className="mt-1 text-lg font-bold">关键词订阅 · 自动追踪最新论文与讨论</h2>
+            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-500">
+              配置你关心的关键词、来源和刷新间隔；后台调度会定时检索 arXiv 与 Hacker News，
+              把结果整理成「摘要卡片」。新条目会出现在下方列表，请打开原文核对后再沉淀为知识。
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] text-slate-500 dark:border-slate-700 dark:bg-slate-950/40">
+            <Icon
+              name={subscriptionsQuery.data?.scheduler_enabled ? 'check-circle' : 'alert'}
+              size={13}
+              className={
+                subscriptionsQuery.data?.scheduler_enabled
+                  ? 'text-emerald-500'
+                  : 'text-amber-500'
+              }
+            />
+            {subscriptionsQuery.data?.scheduler_enabled
+              ? '后台定时调度已启用'
+              : '后台调度未启用（可手动刷新）'}
+          </span>
+        </div>
+
+        <form onSubmit={handleAddSubscription} className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              aria-label="订阅关键词"
+              value={newKeyword}
+              onChange={(event) => setNewKeyword(event.target.value)}
+              maxLength={80}
+              placeholder="输入关键词，例如 speculative decoding / agent memory / RAG evaluation"
+              className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-900 dark:focus:border-indigo-700 dark:focus:ring-indigo-950"
+            />
+            <button
+              type="submit"
+              disabled={createSubscriptionMutation.isPending || refreshSubscriptionMutation.isPending}
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Icon name="search" size={15} />
+              {createSubscriptionMutation.isPending
+                ? '正在保存订阅…'
+                : refreshSubscriptionMutation.isPending
+                  ? '正在搜索最新内容…'
+                  : '添加并刷新'}
+            </button>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600 dark:text-slate-300">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-medium text-slate-400">检索来源</span>
+              {[
+                ['arxiv', 'arXiv 论文'],
+                ['hackernews', 'Hacker News'],
+              ].map(([value, label]) => (
+                <label
+                  key={value}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs dark:border-slate-700 dark:bg-slate-900"
+                >
+                  <input
+                    type="checkbox"
+                    checked={newSources.includes(value)}
+                    onChange={() => toggleSource(value)}
+                    className="h-3.5 w-3.5 accent-indigo-600"
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <label className="inline-flex items-center gap-1.5">
+              <span className="text-[11px] font-medium text-slate-400">定时刷新</span>
+              <select
+                aria-label="刷新间隔"
+                value={newInterval}
+                onChange={(event) => setNewInterval(event.target.value)}
+                className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs outline-none focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-900"
+              >
+                {INTERVAL_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="inline-flex items-center gap-1.5">
+              <span className="text-[11px] font-medium text-slate-400">每次抓取</span>
+              <select
+                aria-label="每次抓取数量"
+                value={newMaxResults}
+                onChange={(event) => setNewMaxResults(event.target.value)}
+                className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs outline-none focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-900"
+              >
+                {[3, 6, 10].map((value) => (
+                  <option key={value} value={value}>
+                    {value} 条
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+            后台每 60 秒检查到期订阅；也可以随时点下方「立即刷新」。外部检索失败时会保留上次结果并记录错误，不影响已有卡片。
+          </p>
+        </form>
+
+        {subscriptionError && (
+          <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300">
+            {subscriptionError}
+          </div>
+        )}
+        {refreshNotice && (
+          <div
+            role="status"
+            className={`rounded-lg border px-3 py-2 text-xs ${
+              refreshNotice.error
+                ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300'
+                : 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300'
+            }`}
+          >
+            {refreshNotice.text}
+          </div>
+        )}
+
+        {subscriptionsQuery.isLoading ? (
+          <div className="text-xs text-slate-500">正在加载关键词订阅…</div>
+        ) : subscriptionsQuery.error ? (
+          <div role="alert" className="text-xs text-rose-600 dark:text-rose-400">
+            加载订阅失败：{subscriptionsQuery.error instanceof Error ? subscriptionsQuery.error.message : '未知错误'}
+          </div>
+        ) : (subscriptionsQuery.data?.total ?? 0) === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-300 px-4 py-3 text-xs leading-relaxed text-slate-500 dark:border-slate-700">
+            还没有关键词订阅。试试输入 <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">speculative decoding</code>、
+            <code className="mx-1 rounded bg-slate-100 px-1 dark:bg-slate-800">agent memory</code> 或
+            <code className="ml-1 rounded bg-slate-100 px-1 dark:bg-slate-800">RAG evaluation</code>，添加后会搜索最新内容并生成摘要卡片。
+          </div>
+        ) : (
+          <ul className="space-y-2">
+            {subscriptionsQuery.data?.items.map((sub) => {
+              const isRefreshing =
+                refreshSubscriptionMutation.isPending &&
+                refreshSubscriptionMutation.variables === sub.id
+              const isToggling =
+                toggleSubscriptionMutation.isPending &&
+                toggleSubscriptionMutation.variables?.id === sub.id
+              const isDeleting =
+                deleteSubscriptionMutation.isPending &&
+                deleteSubscriptionMutation.variables === sub.id
+              return (
+                <li
+                  key={sub.id}
+                  className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 dark:border-slate-800 dark:bg-slate-950/40"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold">{sub.keyword}</span>
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${subscriptionStatusTone(sub.last_status)}`}>
+                          {subscriptionStatusLabel(sub.last_status)}
+                        </span>
+                        {!sub.enabled && (
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                            已暂停
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-1 text-[11px] text-slate-500">
+                        {sub.sources.map((source) => SOURCE_LABELS[source] ?? source).join(' + ')}
+                        {' · '}
+                        {intervalLabel(sub.interval_minutes)}
+                        {' · '}
+                        每次最多 {sub.max_results} 条
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-slate-400">
+                        上次刷新：{sub.last_run_at ? formatDate(sub.last_run_at) : '尚未刷新'}
+                        {' · '}获取 {sub.last_fetched_count} 条
+                        {sub.enabled && sub.next_run_at ? ` · 下次检查约 ${formatDate(sub.next_run_at)}` : ''}
+                      </div>
+                      {sub.last_error && (
+                        <div className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">
+                          {sub.last_error}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={isRefreshing}
+                        onClick={() => refreshSubscriptionMutation.mutate(sub.id)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-medium text-indigo-700 transition hover:border-indigo-400 disabled:opacity-50 dark:border-indigo-900 dark:bg-slate-900 dark:text-indigo-300"
+                      >
+                        <Icon name="search" size={13} />
+                        {isRefreshing ? '搜索中…' : '立即刷新'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isToggling}
+                        aria-label={`${sub.enabled ? '暂停' : '启用'}订阅 ${sub.keyword}`}
+                        onClick={() =>
+                          toggleSubscriptionMutation.mutate({
+                            id: sub.id,
+                            enabled: !sub.enabled,
+                          })
+                        }
+                        className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium transition hover:border-slate-400 disabled:opacity-50 dark:border-slate-700"
+                      >
+                        {sub.enabled ? '暂停' : '启用'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isDeleting}
+                        aria-label={`删除订阅 ${sub.keyword}`}
+                        onClick={() => deleteSubscriptionMutation.mutate(sub.id)}
+                        className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-500 transition hover:border-rose-300 hover:text-rose-600 disabled:opacity-50 dark:border-slate-800 dark:text-slate-400 dark:hover:border-rose-800 dark:hover:text-rose-300"
+                      >
+                        {isDeleting ? '删除中…' : '删除'}
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </section>
 
       <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -473,6 +859,12 @@ export function FrontierPage() {
                       <span className={`rounded-full px-2 py-0.5 font-medium ${CATEGORY_STYLES[entry.category] ?? ''}`}>
                         {entry.category_name}
                       </span>
+                      {entry.origin === 'discovered' && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-cyan-100 px-2 py-0.5 font-medium text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300">
+                          <Icon name="sparkles" size={11} />
+                          自动检索
+                        </span>
+                      )}
                       {entry.read && (
                         <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                           <Icon name="check" size={11} />

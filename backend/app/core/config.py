@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     content_dir: Path = REPO_ROOT / "content"
     labs_dir: Path = REPO_ROOT / "labs"
     vault_dir: Path = REPO_ROOT / "vault"
+    frontier_scheduler_enabled: bool = True
+    frontier_scheduler_interval_seconds: int = 60
+    frontier_http_timeout_seconds: float = 15.0
     db_url: str | None = None
     frontend_origin: str = "http://localhost:5173"
     llm_base_url: str = "http://localhost:1234/v1"

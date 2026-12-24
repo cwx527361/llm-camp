@@ -900,6 +900,12 @@ export interface FrontierEntry {
   read_at: string | null
   saved_at: string | null
   related?: FrontierEntry[]
+  origin?: 'curated' | 'discovered' | string
+  subscription_id?: string | null
+  external_id?: string | null
+  keyword?: string | null
+  authors?: string[]
+  fetched_at?: string | null
 }
 
 export interface FrontierCategory {
@@ -916,9 +922,41 @@ export interface FrontierListResponse {
     verified: number
     draft: number
     deprecated: number
+    live?: number
     read: number
     saved: number
   }
+}
+
+export interface FrontierSubscription {
+  id: string
+  keyword: string
+  sources: string[]
+  interval_minutes: number
+  max_results: number
+  enabled: boolean
+  last_run_at: string | null
+  last_status: string | null
+  last_error: string | null
+  last_fetched_count: number
+  next_run_at: string | null
+  due: boolean
+  created_at: string | null
+  updated_at: string | null
+}
+
+export interface FrontierSubscriptionsResponse {
+  items: FrontierSubscription[]
+  total: number
+  scheduler_enabled?: boolean
+  scheduler_interval_seconds?: number
+}
+
+export interface FrontierRefreshResponse {
+  subscription: FrontierSubscription
+  fetched_count: number
+  new_count: number
+  errors: string[]
 }
 
 export interface FrontierUnitBrief {

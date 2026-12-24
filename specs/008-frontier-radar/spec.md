@@ -51,3 +51,25 @@ status(draft|verified|deprecated), verified_at, added_by
 - AC-F04 重复 source_url 被校验拒绝。
 - AC-F05 阅读/收藏状态刷新后保留。
 - AC-F06 单元页显示关联前沿条目。
+
+## 8. 新增实现：关键词订阅与自动检索
+- **数据模型**（迁移 `0009_frontier_search`）：
+  - `frontier_subscriptions`：关键词、来源、间隔分钟、每次抓取数、启用、上次运行时间/状态/错误/数量。
+  - `frontier_fetched_items`：`arxiv:<id>` / `hackernews:<id>` 去重动态条目，保存标题、URL、摘要、作者、日期、分类、标签与抓取时间。
+- **用户配置**：
+  - 关键词（1–80 字符）、来源（`arxiv` / `hackernews`）、定时刷新间隔（30 分钟–30 天预设）、每次抓取数量（3/6/10）、启用/暂停、立即刷新、删除。
+  - 添加订阅后前端立即触发一次刷新；后台调度每 60 秒检查到期订阅。
+- **外部检索**：
+  - arXiv Atom API：按关键词搜索最新提交，生成论文摘要卡片。
+  - Hacker News Algolia API：搜索最新讨论，生成讨论摘要卡片。
+  - 失败保留旧结果并记录 `last_status` / `last_error`，不中断其他订阅。
+- **卡片摘要**：
+  - 动态条目自动推断方向、展示原文标题/日期/作者/摘要，明确标注「自动检索 · 待人工核验」，并提示以原文为准。
+  - 动态条目与精选条目统一展示、筛选、搜索、已读/收藏与详情页；动态条目可在订阅删除时清理。
+- **API**：
+  - `GET/POST /api/frontier/subscriptions`
+  - `PATCH/DELETE /api/frontier/subscriptions/{id}`
+  - `POST /api/frontier/subscriptions/{id}/refresh`
+  - 原 `GET /api/frontier` 默认返回精选 verified + 动态 live 条目；`stats.live` 统计动态条目。
+- **配置**：`frontier_scheduler_enabled`、`frontier_scheduler_interval_seconds`、`frontier_http_timeout_seconds`。
+- **验收**：订阅 CRUD、手动刷新、去重、失败降级、调度到期判断、动态卡片展示与已读/收藏均有后端/前端测试覆盖。

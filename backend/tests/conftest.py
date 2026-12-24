@@ -13,6 +13,7 @@ def client(tmp_path) -> Iterator[TestClient]:
         _env_file=None,
         data_dir=tmp_path,
         vault_dir=tmp_path / "vault",
+        frontier_scheduler_enabled=False,
         db_url=f"sqlite:///{tmp_path / 'test.db'}",
         log_level="WARNING",
     )

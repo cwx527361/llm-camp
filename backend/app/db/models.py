@@ -349,3 +349,50 @@ class FrontierProgress(Base):
         DateTime(timezone=True), nullable=True
     )
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class FrontierSubscription(Base):
+    __tablename__ = "frontier_subscriptions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    keyword: Mapped[str] = mapped_column(String(120))
+    sources: Mapped[list[str]] = mapped_column(JSON, default=list)
+    interval_minutes: Mapped[int] = mapped_column(Integer, default=360)
+    max_results: Mapped[int] = mapped_column(Integer, default=6)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    last_run_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    last_fetched_count: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class FrontierFetchedItem(Base):
+    __tablename__ = "frontier_fetched_items"
+    __table_args__ = (
+        UniqueConstraint("source", "external_id", name="uq_frontier_external_item"),
+    )
+
+    id: Mapped[str] = mapped_column(String(96), primary_key=True)
+    subscription_id: Mapped[str | None] = mapped_column(
+        ForeignKey("frontier_subscriptions.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    keyword: Mapped[str] = mapped_column(String(120), default="")
+    source: Mapped[str] = mapped_column(String(24))
+    external_id: Mapped[str] = mapped_column(String(160))
+    title: Mapped[str] = mapped_column(String(400))
+    url: Mapped[str] = mapped_column(String(600))
+    summary: Mapped[str] = mapped_column(Text, default="")
+    authors: Mapped[list[str]] = mapped_column(JSON, default=list)
+    published_date: Mapped[str] = mapped_column(String(20), default="")
+    category: Mapped[str] = mapped_column(String(24), default="discovered")
+    source_type: Mapped[str] = mapped_column(String(24), default="paper")
+    tags: Mapped[list[str]] = mapped_column(JSON, default=list)
+    raw: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

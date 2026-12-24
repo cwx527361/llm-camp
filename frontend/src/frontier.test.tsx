@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FrontierPage } from './pages/FrontierPage'
-import type { FrontierEntry, FrontierListResponse } from './types'
+import type { FrontierEntry, FrontierListResponse, FrontierSubscription } from './types'
 
 const mla: FrontierEntry = {
   id: 'deepseek-v2-mla',
@@ -192,5 +192,175 @@ describe('FrontierPage', () => {
     fireEvent.click(screen.getAllByRole('button', { name: '重置筛选' })[0])
     expect(await screen.findByRole('button', { name: /DeepSeek-V2/ })).toBeInTheDocument()
     expect(screen.getByLabelText('搜索前沿')).toHaveValue('')
+  })
+
+  it('adds a keyword subscription, refreshes latest papers, and toggles/deletes it', async () => {
+    const dynamicEntry: FrontierEntry = {
+      ...mla,
+      id: 'arxiv:2612.00001',
+      title: 'Fast Speculative Decoding for Small Models',
+      date: '2026-12-20',
+      category: 'inference',
+      category_name: '推理',
+      summary: '自动摘要：用轻量 draft 模型加速小模型推理。',
+      why_it_matters: '由订阅关键词「speculative decoding」自动检索自 arXiv。',
+      interview_angle: '围绕 speculative decoding：草稿模型如何影响接受率？',
+      linked_units: [],
+      linked_units_info: [],
+      tags: ['speculative decoding', 'arxiv'],
+      status: 'live',
+      origin: 'discovered',
+      subscription_id: 'sub-1',
+      external_id: '2612.00001',
+      keyword: 'speculative decoding',
+      authors: ['Researcher A'],
+      source_url: 'https://arxiv.org/abs/2612.00001',
+      fetched_at: '2026-12-24T09:00:00+00:00',
+    }
+    let subs: FrontierSubscription[] = []
+    let fetched = false
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input), 'http://localhost')
+      const method = init?.method ?? 'GET'
+      if (url.pathname === '/api/frontier/subscriptions' && method === 'GET') {
+        return json({
+          items: subs,
+          total: subs.length,
+          scheduler_enabled: true,
+          scheduler_interval_seconds: 60,
+        })
+      }
+      if (url.pathname === '/api/frontier/subscriptions' && method === 'POST') {
+        const body = JSON.parse(String(init?.body ?? '{}')) as {
+          keyword: string
+          sources: string[]
+          interval_minutes: number
+          max_results: number
+        }
+        const created: FrontierSubscription = {
+          id: 'sub-1',
+          keyword: body.keyword,
+          sources: body.sources,
+          interval_minutes: body.interval_minutes,
+          max_results: body.max_results,
+          enabled: true,
+          last_run_at: null,
+          last_status: null,
+          last_error: null,
+          last_fetched_count: 0,
+          next_run_at: '2026-12-24T10:00:00+00:00',
+          due: true,
+          created_at: '2026-12-24T09:00:00+00:00',
+          updated_at: '2026-12-24T09:00:00+00:00',
+        }
+        subs = [created]
+        return json(created)
+      }
+      if (url.pathname === '/api/frontier/subscriptions/sub-1/refresh' && method === 'POST') {
+        fetched = true
+        subs = [
+          {
+            ...subs[0],
+            last_run_at: '2026-12-24T09:01:00+00:00',
+            last_status: 'ok',
+            last_fetched_count: 1,
+            next_run_at: '2026-12-24T15:01:00+00:00',
+            due: false,
+          },
+        ]
+        return json({
+          subscription: subs[0],
+          fetched_count: 1,
+          new_count: 1,
+          errors: [],
+        })
+      }
+      if (url.pathname === '/api/frontier/subscriptions/sub-1' && method === 'PATCH') {
+        const body = JSON.parse(String(init?.body ?? '{}')) as { enabled?: boolean }
+        subs = subs.map((sub) => ({ ...sub, enabled: body.enabled ?? sub.enabled }))
+        return json(subs[0])
+      }
+      if (url.pathname === '/api/frontier/subscriptions/sub-1' && method === 'DELETE') {
+        subs = []
+        return json({ deleted: true, id: 'sub-1' })
+      }
+      if (url.pathname === '/api/frontier' && method === 'GET') {
+        return json(listResponse(fetched ? [dynamicEntry, ...entries] : [...entries]))
+      }
+      if (url.pathname === '/api/frontier/arxiv:2612.00001' && method === 'GET') {
+        return json({ ...dynamicEntry, related: [] })
+      }
+      const detailMatch = url.pathname.match(/^\/api\/frontier\/([^/]+)$/)
+      if (detailMatch && method === 'GET') {
+        const entry = entries.find((item) => item.id === detailMatch[1])
+        if (entry) return json({ ...entry, related: [] })
+      }
+      return json({ detail: 'not found' })
+    })
+
+    renderPage()
+    await screen.findByText('为什么值得关注')
+    expect(screen.getByText('后台定时调度已启用')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('订阅关键词'), {
+      target: { value: 'speculative decoding' },
+    })
+    fireEvent.change(screen.getByLabelText('刷新间隔'), { target: { value: '720' } })
+    fireEvent.click(screen.getByLabelText('Hacker News'))
+    fireEvent.click(screen.getByRole('button', { name: /添加并刷新/ }))
+
+    await waitFor(() => {
+      const createCall = fetchMock.mock.calls.find(
+        ([url, init]) =>
+          String(url).endsWith('/api/frontier/subscriptions') && init?.method === 'POST',
+      )
+      expect(JSON.parse(String(createCall?.[1]?.body))).toEqual({
+        keyword: 'speculative decoding',
+        sources: ['arxiv', 'hackernews'],
+        interval_minutes: 720,
+        max_results: 6,
+      })
+    })
+    await waitFor(() => {
+      const refreshCall = fetchMock.mock.calls.find(
+        ([url, init]) =>
+          String(url).includes('/frontier/subscriptions/sub-1/refresh') &&
+          init?.method === 'POST',
+      )
+      expect(refreshCall).toBeTruthy()
+    })
+    expect(
+      await screen.findByText('已刷新「speculative decoding」：获取 1 条（新增 1 条）'),
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByRole('button', { name: /Fast Speculative Decoding for Small Models/ }),
+    ).toBeInTheDocument()
+    expect(screen.getAllByText('自动检索').length).toBeGreaterThan(0)
+    expect(
+      screen.getByRole('button', { name: '暂停订阅 speculative decoding' }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '暂停订阅 speculative decoding' }))
+    await waitFor(() => {
+      const patchCall = fetchMock.mock.calls.find(
+        ([url, init]) =>
+          String(url).includes('/api/frontier/subscriptions/sub-1') &&
+          init?.method === 'PATCH',
+      )
+      expect(JSON.parse(String(patchCall?.[1]?.body))).toEqual({ enabled: false })
+    })
+    expect(
+      await screen.findByRole('button', { name: '启用订阅 speculative decoding' }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '删除订阅 speculative decoding' }))
+    await waitFor(() => {
+      const deleteCall = fetchMock.mock.calls.find(
+        ([url, init]) =>
+          String(url).includes('/api/frontier/subscriptions/sub-1') &&
+          init?.method === 'DELETE',
+      )
+      expect(deleteCall).toBeTruthy()
+    })
   })
 })
