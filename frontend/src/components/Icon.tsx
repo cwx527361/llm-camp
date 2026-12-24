@@ -224,6 +224,12 @@ const GLYPHS = {
   ),
   moon: <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z" />,
   'chevron-down': <path d="m6 9 6 6 6-6" />,
+  search: (
+    <>
+      <circle cx="10.8" cy="10.8" r="6.3" />
+      <path d="m15.5 15.5 4.2 4.2" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>
 
 type IconName = keyof typeof GLYPHS
