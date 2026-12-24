@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 240" role="img" aria-label="LLM Camp 个人学习空间">
+  <defs>
+    <linearGradient id="bg" x1="72" y1="40" x2="452" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0B122A"/>
+      <stop offset="0.56" stop-color="#111A3B"/>
+      <stop offset="1" stop-color="#25144A"/>
+    </linearGradient>
+    <radialGradient id="aura" cx="34%" cy="22%" r="78%">
+      <stop offset="0" stop-color="#38BDF8" stop-opacity="0.3"/>
+      <stop offset="0.48" stop-color="#6366F1" stop-opacity="0.09"/>
+      <stop offset="1" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="edge" x1="60" y1="30" x2="452" y2="490" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.38"/>
+      <stop offset="0.45" stop-color="#93C5FD" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#C4B5FD" stop-opacity="0.28"/>
+    </linearGradient>
+    <linearGradient id="laneSky" x1="124" y1="364" x2="352" y2="198" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#38BDF8"/>
+      <stop offset="1" stop-color="#7DD3FC"/>
+    </linearGradient>
+    <linearGradient id="laneViolet" x1="166" y1="300" x2="352" y2="198" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#818CF8"/>
+      <stop offset="1" stop-color="#C4B5FD"/>
+    </linearGradient>
+    <linearGradient id="laneEmerald" x1="208" y1="236" x2="352" y2="198" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2DD4BF"/>
+      <stop offset="1" stop-color="#86EFAC"/>
+    </linearGradient>
+    <radialGradient id="sparkFill" cx="0.5" cy="0.45" r="0.68">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.52" stop-color="#E0F2FE"/>
+      <stop offset="1" stop-color="#93C5FD"/>
+    </radialGradient>
+    <filter id="soft" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+  
+  <linearGradient id="wordmark" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0284C7"/><stop offset="1" stop-color="#6D28D9"/></linearGradient>
+  <linearGradient id="accentLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#475569"/><stop offset="1" stop-color="#475569" stop-opacity="0"/></linearGradient>
+  </defs>
+  <g transform="translate(20 20) scale(0.390625)">
+    <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+      <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#aura)"/>
+      <rect x="17" y="17" width="478" height="478" rx="111" fill="none" stroke="url(#edge)" stroke-width="2"/>
+    
+      <!-- 工具与框架辅线：一条绕核心节点的轨道 -->
+      <circle cx="358" cy="196" r="88" fill="none" stroke="#BFDBFE" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="4 13" stroke-linecap="round"/>
+      <circle cx="420" cy="134" r="6" fill="#F0ABFC"/>
+    
+      <!-- 三条学习主线：理论 / 实验落地 / 工程实践，汇聚到知识核心 -->
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <g filter="url(#soft)" opacity="0.55">
+          <path d="M132 364 C206 372 226 330 262 280 C292 238 316 210 352 198" stroke="#38BDF8" stroke-width="26"/>
+          <path d="M174 300 C234 306 252 274 284 242 C308 218 330 202 352 198" stroke="#818CF8" stroke-width="26"/>
+          <path d="M216 236 C252 240 272 224 298 208 C320 194 334 194 352 198" stroke="#2DD4BF" stroke-width="26"/>
+        </g>
+        <path d="M132 364 C206 372 226 330 262 280 C292 238 316 210 352 198" stroke="url(#laneSky)" stroke-width="22"/>
+        <path d="M174 300 C234 306 252 274 284 242 C308 218 330 202 352 198" stroke="url(#laneViolet)" stroke-width="22"/>
+        <path d="M216 236 C252 240 272 224 298 208 C320 194 334 194 352 198" stroke="url(#laneEmerald)" stroke-width="22"/>
+      </g>
+    
+      <!-- 每条线的起点：一个具体的学习起点 -->
+      <g>
+        <circle cx="132" cy="364" r="31" fill="#38BDF8" opacity="0.14"/>
+        <circle cx="132" cy="364" r="23" fill="#0C1530"/>
+        <circle cx="132" cy="364" r="16" fill="url(#laneSky)"/>
+        <circle cx="126" cy="358" r="5" fill="#FFFFFF" opacity="0.72"/>
+    
+        <circle cx="174" cy="300" r="31" fill="#818CF8" opacity="0.14"/>
+        <circle cx="174" cy="300" r="23" fill="#0C1530"/>
+        <circle cx="174" cy="300" r="16" fill="url(#laneViolet)"/>
+        <circle cx="168" cy="294" r="5" fill="#FFFFFF" opacity="0.72"/>
+    
+        <circle cx="216" cy="236" r="31" fill="#2DD4BF" opacity="0.14"/>
+        <circle cx="216" cy="236" r="23" fill="#0C1530"/>
+        <circle cx="216" cy="236" r="16" fill="url(#laneEmerald)"/>
+        <circle cx="210" cy="230" r="5" fill="#FFFFFF" opacity="0.72"/>
+      </g>
+    
+      <!-- 知识核心 / 掌握：汇聚的星光 -->
+      <circle cx="358" cy="196" r="44" fill="#7DD3FC" opacity="0.4" filter="url(#soft)"/>
+      <path d="M358 136 Q368 182 416 196 Q368 210 358 256 Q348 210 300 196 Q348 182 358 136 Z" fill="url(#sparkFill)"/>
+  </g>
+  <text x="248" y="120" font-family="'Avenir Next', 'Inter', 'Helvetica Neue', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="76" font-weight="800" letter-spacing="-1.8" fill="#0B122A">LLM <tspan fill="url(#wordmark)">Camp</tspan></text>
+  <text x="252" y="166" font-family="'Avenir Next', 'Inter', 'Helvetica Neue', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="23" font-weight="500" letter-spacing="3.2" fill="#475569">个人学习空间 · 知识沉淀</text>
+  <rect x="252" y="187" width="30" height="3" rx="1.5" fill="url(#wordmark)"/>
+  <text x="294" y="195" font-family="'Avenir Next', 'Inter', 'Helvetica Neue', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="12.5" font-weight="600" letter-spacing="2.4" fill="#64748B">LEARNING · KNOWLEDGE · PRACTICE</text>
+</svg>

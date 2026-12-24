@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { NavLink, Route, Routes } from 'react-router-dom'
+import { Link, NavLink, Route, Routes } from 'react-router-dom'
 import { DashboardPage } from './pages/DashboardPage'
 import { ExperimentsPage } from './pages/ExperimentsPage'
+import { HomePage } from './pages/HomePage'
 import { LabDetailPage } from './pages/LabDetailPage'
 import { LabsPage } from './pages/LabsPage'
 import { KnowledgePage } from './pages/KnowledgePage'
@@ -21,7 +22,8 @@ import { UnitsPage } from './pages/UnitsPage'
 type NavItem = { to: string; label: string; end?: boolean }
 
 const NAV: NavItem[] = [
-  { to: '/', label: '仪表盘', end: true },
+  { to: '/', label: '首页', end: true },
+  { to: '/dashboard', label: '仪表盘' },
   { to: '/spaces', label: '学习空间' },
   { to: '/roadmap', label: '学习路线' },
   { to: '/knowledge', label: '知识库' },
@@ -71,7 +73,7 @@ export default function App() {
   return (
     <div className="flex min-h-screen bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <aside className="sticky top-0 flex h-screen w-56 shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/50">
-        <div className="flex items-center gap-2.5">
+        <Link to="/" aria-label="LLM Camp 首页" className="flex items-center gap-2.5">
           <img
             src="/logo-mark.svg"
             alt=""
@@ -83,7 +85,7 @@ export default function App() {
             </div>
             <div className="truncate text-[11px] text-slate-500">个人学习空间 · 知识沉淀</div>
           </div>
-        </div>
+        </Link>
         <nav className="mt-6 flex flex-col gap-1">
           {NAV.map((item) => (
             <NavLink
@@ -115,10 +117,10 @@ export default function App() {
       </aside>
       <main className="min-w-0 flex-1">
         <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/90 px-6 py-3 text-sm backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
-          <span className="flex items-center gap-2 font-medium">
+          <Link to="/" className="flex items-center gap-2 font-medium">
             <img src="/logo-mark.svg" alt="" className="h-5 w-5 rounded-md" />
             LLM Camp
-          </span>
+          </Link>
           <span className="flex items-center gap-2">
             <span
               className={`inline-block h-2 w-2 rounded-full ${
@@ -129,7 +131,8 @@ export default function App() {
           </span>
         </header>
         <Routes>
-          <Route path="/" element={<DashboardPage />} />
+          <Route path="/" element={<HomePage />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/roadmap" element={<RoadmapPage />} />
           <Route path="/spaces" element={<SpacesPage />} />
           <Route path="/spaces/:spaceId" element={<SpaceDetailPage />} />

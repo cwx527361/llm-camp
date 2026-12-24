@@ -243,12 +243,14 @@ describe('App shell', () => {
   it('renders navigation and title', () => {
     renderApp()
     expect(screen.getAllByText('LLM Camp').length).toBeGreaterThan(0)
-    expect(screen.getByText('学习空间')).toBeInTheDocument()
-    expect(screen.getByText('学习路线')).toBeInTheDocument()
-    expect(screen.getByText('知识库')).toBeInTheDocument()
-    expect(screen.getByText('资源库')).toBeInTheDocument()
-    expect(screen.getByText('错题本')).toBeInTheDocument()
-    expect(screen.getByText('设置')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '首页' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: '仪表盘' })).toHaveAttribute('href', '/dashboard')
+    expect(screen.getByRole('link', { name: '学习空间' })).toHaveAttribute('href', '/spaces')
+    expect(screen.getByRole('link', { name: '学习路线' })).toHaveAttribute('href', '/roadmap')
+    expect(screen.getByRole('link', { name: '知识库' })).toHaveAttribute('href', '/knowledge')
+    expect(screen.getByRole('link', { name: '资源库' })).toHaveAttribute('href', '/resources')
+    expect(screen.getByRole('link', { name: '错题本' })).toHaveAttribute('href', '/mistakes')
+    expect(screen.getByRole('link', { name: '设置' })).toHaveAttribute('href', '/settings')
   })
 
   it('toggles dark theme class', () => {
@@ -258,7 +260,7 @@ describe('App shell', () => {
   })
 
   it('renders today tasks from the dashboard API', async () => {
-    renderApp('/')
+    renderApp('/dashboard')
     expect(await screen.findByText('Softmax 与注意力分数')).toBeInTheDocument()
     expect(await screen.findByText('🔥 连续学习 3 天')).toBeInTheDocument()
     expect(screen.getByText('7 天正确率')).toBeInTheDocument()

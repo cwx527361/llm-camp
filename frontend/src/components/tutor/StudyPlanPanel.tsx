@@ -105,7 +105,7 @@ export function StudyPlanPanel() {
               {acceptedTasks ? '已加入今日任务 ✅' : accepting ? '保存中…' : '加入今日任务'}
             </button>
             {acceptedTasks && (
-              <Link to="/" className="text-sm text-sky-600 underline">
+              <Link to="/dashboard" className="text-sm text-sky-600 underline">
                 去仪表盘查看今日任务 →
               </Link>
             )}

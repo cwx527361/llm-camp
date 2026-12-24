@@ -44,6 +44,7 @@
 | `brand-board.svg` / `brand-board.png` | 品牌视觉板与预览 |
 | `../frontend/public/logo-mark.svg` | 平台页面内使用（侧栏、顶栏） |
 | `../frontend/public/favicon.svg` | 浏览器 favicon |
+| `../frontend/public/logo-primary.svg` / `logo-dark.svg` | 首页等页面按主题展示的横版标志 |
 
 ## 使用规范
 
