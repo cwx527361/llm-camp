@@ -246,11 +246,25 @@ describe('App shell', () => {
     expect(screen.getByRole('link', { name: '首页' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: '仪表盘' })).toHaveAttribute('href', '/dashboard')
     expect(screen.getByRole('link', { name: '学习空间' })).toHaveAttribute('href', '/spaces')
-    expect(screen.getByRole('link', { name: '学习路线' })).toHaveAttribute('href', '/roadmap')
     expect(screen.getByRole('link', { name: '知识库' })).toHaveAttribute('href', '/knowledge')
+    expect(screen.getByRole('link', { name: '实验室' })).toHaveAttribute('href', '/labs')
+    expect(screen.getByRole('link', { name: 'AI 助教' })).toHaveAttribute('href', '/tutor')
+    expect(screen.getByRole('link', { name: '设置' })).toHaveAttribute('href', '/settings')
+
+    const studyGroup = screen.getByRole('button', { name: '学习与复习' })
+    expect(studyGroup).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(studyGroup)
+    expect(screen.getByRole('link', { name: '学习路线' })).toHaveAttribute('href', '/roadmap')
     expect(screen.getByRole('link', { name: '资源库' })).toHaveAttribute('href', '/resources')
     expect(screen.getByRole('link', { name: '错题本' })).toHaveAttribute('href', '/mistakes')
-    expect(screen.getByRole('link', { name: '设置' })).toHaveAttribute('href', '/settings')
+    expect(screen.getByRole('link', { name: '复习' })).toHaveAttribute('href', '/review')
+    expect(screen.getByRole('link', { name: '单元' })).toHaveAttribute('href', '/units')
+
+    const advancedGroup = screen.getByRole('button', { name: '面试与前沿' })
+    expect(advancedGroup).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(advancedGroup)
+    expect(screen.getByRole('link', { name: '模拟面试' })).toHaveAttribute('href', '/interview')
+    expect(screen.getByRole('link', { name: '前沿雷达' })).toHaveAttribute('href', '/frontier')
   })
 
   it('toggles dark theme class', () => {
@@ -268,6 +282,7 @@ describe('App shell', () => {
 
   it('renders the redesigned curriculum roadmap with plan, modules and locked states', async () => {
     renderApp('/roadmap')
+    expect(screen.getByRole('link', { name: '学习路线' })).toHaveAttribute('aria-current', 'page')
     expect(
       await screen.findByRole('heading', { name: '从 Transformer 到大模型训练' }),
     ).toBeInTheDocument()

@@ -194,6 +194,36 @@ const GLYPHS = {
     </>
   ),
   zap: <path d="M13.5 2.8 5.5 13h5.2l-1 8.2L18 10.5h-5.3l.8-7.7Z" />,
+  home: (
+    <>
+      <path d="M3.5 11.2 12 4l8.5 7.2" />
+      <path d="M5.5 9.8V20h4.6v-5.2h3.8V20h4.6V9.8" />
+    </>
+  ),
+  dashboard: (
+    <>
+      <rect x="4" y="4" width="6.5" height="8" rx="2" />
+      <rect x="13.5" y="4" width="6.5" height="5" rx="2" />
+      <rect x="4" y="15" width="6.5" height="5" rx="2" />
+      <rect x="13.5" y="12" width="6.5" height="8" rx="2" />
+    </>
+  ),
+  settings: (
+    <>
+      <path d="M4 7h7M15 7h5M4 12h3M11 12h9M4 17h11M19 17h1" />
+      <circle cx="13" cy="7" r="2" />
+      <circle cx="9" cy="12" r="2" />
+      <circle cx="17" cy="17" r="2" />
+    </>
+  ),
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" />
+    </>
+  ),
+  moon: <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z" />,
+  'chevron-down': <path d="m6 9 6 6 6-6" />,
 } satisfies Record<string, ReactNode>
 
 type IconName = keyof typeof GLYPHS

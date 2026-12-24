@@ -24,7 +24,8 @@ ALLOWED_ICON_NAMES = {
     "compass", "map", "book", "flask", "chat", "sparkles", "spark", "check",
     "check-circle", "x", "x-circle", "alert", "lock", "star", "star-filled",
     "flame", "trophy", "terminal", "checkbox", "checkbox-checked", "blocks",
-    "cpu", "gauge", "target", "zap",
+    "cpu", "gauge", "target", "zap", "home", "dashboard", "settings", "sun",
+    "moon", "chevron-down",
 }
 
 
