@@ -35,7 +35,7 @@
 
 ## 界面统一图标系统
 
-- 实现：`frontend/src/components/Icon.tsx`（39 个自绘 SVG 图标，无图标字体、无外部依赖）
+- 实现：`frontend/src/components/Icon.tsx`（40 个自绘 SVG 图标，无图标字体、无外部依赖）
 - 规范：`24 × 24` 画布；默认 `1.8px` 描边，`stroke-linecap / linejoin = round`；`currentColor` 继承文字颜色，自动适配浅色与深色主题
 - 风格：延续 Logo 的圆角、节点与星芒语言；不使用 emoji 或彩色贴图
 - 内容配置：空间 `icon` 与课程 stage `icon` 使用字符串 ID（如 `core / bot / network / database / project / layers / blocks / cpu / gauge / target / zap / sparkles`），由 `scripts/validate_content.py` 校验

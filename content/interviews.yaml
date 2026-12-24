@@ -1,0 +1,166 @@
+version: 1
+updated_at: "2026-12-24"
+modes:
+  - id: rapid
+    name: "快问快答"
+    icon: "zap"
+    description: "从题库随机抽取客观题，逐题限时作答，自动判分并生成弱项报告。"
+    outcome: "检验概念、公式与边界条件是否真正记牢。"
+    item_count: 8
+    time_per_item_sec: 60
+    duration_minutes: 8
+  - id: oral
+    name: "口述题"
+    icon: "chat"
+    description: "用 60–90 秒口述核心原理，提交文字提纲并对照参考要点自评。"
+    outcome: "训练结构化表达与面试口述节奏。"
+    item_count: 4
+    time_per_item_sec: 90
+    duration_minutes: 8
+  - id: project
+    name: "项目深挖"
+    icon: "terminal"
+    description: "围绕 MiniMind 预训练、SFT/LoRA、RAG/Agent 项目展开多层追问。"
+    outcome: "能讲清自己的取舍、指标与故障排查过程。"
+    item_count: 3
+    time_per_item_sec: 180
+    duration_minutes: 10
+  - id: system
+    name: "系统设计"
+    icon: "layers"
+    description: "开放式场景题：先写设计提纲，再对照参考架构与追问链自评。"
+    outcome: "练习边界划分、接口契约、可观测性与权衡表达。"
+    item_count: 3
+    time_per_item_sec: 300
+    duration_minutes: 15
+  - id: full
+    name: "综合模拟"
+    icon: "trophy"
+    description: "客观题 + 口述 + 项目深挖 + 系统设计的混合模拟，接近真实面试节奏。"
+    outcome: "一次完整检验知识、项目、表达与设计能力。"
+    item_count: 8
+    time_per_item_sec: 120
+    duration_minutes: 25
+items:
+  project:
+    - id: proj-minimind-pretrain
+      title: "MiniMind 预训练：如何判断训练是否健康"
+      prompt_md: "假设你正在本地用 MiniMind 跑一次小规模预训练。请从数据、loss、学习率、梯度与采样五个角度，说明你怎么判断训练是健康的，以及出现异常时的排查顺序。"
+      difficulty: 4
+      time_limit_sec: 180
+      tags: [pretrain, minimind, troubleshooting, training]
+      linked_units: [train-01-pretrain, norm-01-rmsnorm]
+      key_points:
+        - "随机基线：初始化 loss 接近 ln(vocab_size)，并固定验证集观察而不是只看训练 batch。"
+        - "记录配置与步数：模型维度/层数、batch、梯度累积、lr schedule、warmup、clip、精度、随机种子与 token 数。"
+        - "先做小 batch 过拟合：几十条样本都记不住时优先查 labels 移位、mask、optimizer/zero_grad 与数据解码。"
+        - "异常排查：loss=NaN 先降 lr/查溢出，不降查梯度范数与参数更新，震荡查数据与 batch 大小。"
+        - "采样只作辅助：固定 prompt 与解码参数看趋势，早期输出质量差不直接等价于训练失败。"
+      follow_ups:
+        - question: "loss 突然变成 NaN，你的排查顺序是什么？"
+          hit_points: ["先看学习率/精度与梯度范数", "检查数据是否有脏样本或除零", "降 lr、梯度裁剪、必要时回滚 checkpoint 并做可复现实验"]
+        - question: "为什么训练 loss 下降但验证集或采样效果没有提升？"
+          hit_points: ["可能过拟合/数据分布与评测不一致", "学习率或步数还未到有效区间", "采样温度、tokenizer 或解码 bug；需要固定验证与多指标"]
+        - question: "梯度累积改变了什么，不改变什么？"
+          hit_points: ["改变等效 batch 与更新频率/噪声尺度", "不改变单步显存公式；必要时调整学习率与总步数", "要记录累积步数保证可复现"]
+      rubric_hint: "按“现象 → 假设 → 最小验证实验 → 修复 → 复盘”组织回答，并给出具体数字或判据。"
+    - id: proj-sft-lora
+      title: "SFT / LoRA 改造：数据、mask、rank 与评估"
+      prompt_md: "请讲一次你为 MiniMind 设计的 SFT 或 LoRA 改造：数据如何组织？为什么只对 assistant 回答算 loss？LoRA 插在哪些层、rank 如何选？最后怎么证明改造有效？"
+      difficulty: 4
+      time_limit_sec: 180
+      tags: [sft, lora, peft, evaluation]
+      linked_units: [train-02-sft-lora, token-01-tokenizer]
+      key_points:
+        - "SFT 数据要统一 chat template 与特殊 token；prompt 部分做 loss mask（-100），只在 assistant 回复计算交叉熵。"
+        - "LoRA 通过低秩分解 ΔW=BA 冻结基座；常见插入 Q/K/V/O 和 FFN 投影；rank/alpha/dropout 需与目标、数据量和显存权衡。"
+        - "评估要固定评测协议与解码参数，区分训练/验证 loss、格式通过率、人工偏好与失败样例。"
+        - "没有跑过大实验也可以讲清小规模设计、局限与下一步可验证假设，不虚构指标。"
+      follow_ups:
+        - question: "LoRA 的 rank 是不是越大越好？"
+          hit_points: ["不是；rank 提升可训练参数与容量，但也增加过拟合/显存与推理合并成本", "要在固定数据与评估协议下做 rank 对照", "结合目标层与 alpha/学习率说明取舍"]
+        - question: "SFT loss 降了，为什么模型可能变差或更模板化？"
+          hit_points: ["数据分布单一、模板过拟合或 epoch 过多", "事实性/帮助性不随模仿 loss 线性提升", "应做独立评测、早停与数据多样化"]
+        - question: "如何保证 SFT 数据没有泄漏到评估集？"
+          hit_points: ["按 prompt/来源去重与分组切分", "保存数据版本与 hash", "评测前冻结协议并保留失败样例"]
+      rubric_hint: "重点说明数据格式、loss mask 与评估闭环；把超参与机制对应起来。"
+    - id: proj-rag-agent
+      title: "本地学习助教：RAG + Agent 如何不胡编"
+      prompt_md: "假设你要为当前这个本地学习平台设计 AI 助教：如何设计 RAG 检索、上下文与拒答？如果要接工具或 Agent，如何保证权限、审批与可观测？请结合失败模式说明。"
+      difficulty: 5
+      time_limit_sec: 180
+      tags: [rag, agent, mcp, safety, evaluation]
+      linked_units: [train-02-sft-lora, infer-01-kv-sampling]
+      key_points:
+        - "RAG 链路：来源管理 → 切块 → 索引 → 检索/rerank → 带编号上下文 → 生成 → 引用与拒答；保留来源与版本。"
+        - "检索为空/无依据时明确拒答，不凭参数知识补编；评测同时统计引用命中、正确拒答和过度拒答。"
+        - "Agent Harness 要有步数/预算/超时上限、工具白名单与参数校验、人工审批与 Trace 审计；外部内容不能当指令执行。"
+        - "线上要监控延迟、失败率、工具错误、成本与评测回归；AI 输出先草稿，由用户确认后入库。"
+      follow_ups:
+        - question: "如何区分检索失败还是模型生成失败？"
+          hit_points: ["先看索引中是否有证据、Top-k 是否召回", "证据在上下文但拒答/答错属于提示或生成问题", "分别构造检索缺失与命中用例评测"]
+        - question: "为什么不能只用一个总体正确率评估助教？"
+          hit_points: ["需要区分检索、生成、引用、拒答、延迟等层级", "构造无依据问题防止胡编", "同时惩罚过度拒答和任务失败"]
+        - question: "如果让你把平台工具通过 MCP 接给助教，权限怎么做？"
+          hit_points: ["最小权限白名单与只读优先", "写操作需人工确认，工具参数校验与限流", "全程审计 Trace，敏感数据本地优先"]
+      rubric_hint: "先画链路与信任边界，再给失败模式、指标和降级方案。"
+  system:
+    - id: sys-local-knowledge-os
+      title: "设计一个本地优先的个人知识 OS"
+      prompt_md: "请你设计一个本地优先的个人知识系统，能承载课程笔记、学习经验、标签与双向链接，并能备份迁移与接入 AI 检索。请给出模块边界、数据模型、关键流程和隐私方案。"
+      difficulty: 4
+      time_limit_sec: 300
+      tags: [knowledge-engineering, vault, architecture, privacy]
+      linked_units: [token-01-tokenizer, train-01-pretrain]
+      key_points:
+        - "以本地 Markdown + frontmatter 为文件真源，SQLite 做可重建索引；知识对象、来源、链接、版本分离。"
+        - "写入流程：Inbox 捕获 → 人工确认/编辑 → 原子笔记 → 链接解析与反向链接 → 检索索引；AI 只写草稿。"
+        - "检索链路：切块、FTS/向量混合、引用、拒答与评测；索引可按文件内容重建。"
+        - "隐私：数据默认留在 127.0.0.1，个人笔记默认不进公共 Git；外部模型端点必须告警并允许脱敏/禁用。"
+        - "备份与迁移：导出 Markdown/JSON、SQLite 备份、schema 迁移；链接用稳定 ID/标题容错。"
+      follow_ups:
+        - question: "为什么选择文件真源而不是把笔记全部存数据库？"
+          hit_points: ["可读可 diff、Git 版本化、便于迁移和复盘", "SQLite 是派生索引，可重建", "代价是同步与并发/一致性要处理"]
+        - question: "双向链接在标题修改后失效怎么办？"
+          hit_points: ["优先使用稳定 ID 或别名解析", "保存原始链接文本并在重建索引时更新", "提供未解析提示与手动修复入口"]
+      rubric_hint: "按“用户流程 → 组件图 → 数据模型 → 一致性/隐私 → 演进”回答。"
+    - id: sys-agent-harness
+      title: "设计一个可上线的课程 Agent Harness"
+      prompt_md: "请设计一个可上线的课程学习 Agent：模型可以检索知识、读单元、生成笔记/任务草稿。请说明 Agent Loop、Harness 组成、工具协议、状态与记忆、安全边界、可观测性和评测体系。"
+      difficulty: 5
+      time_limit_sec: 300
+      tags: [agent, harness, mcp, loop, eval, safety]
+      linked_units: [train-02-sft-lora, infer-01-kv-sampling]
+      key_points:
+        - "Agent Loop：观察/加载上下文 → 规划 → 调用工具 → 观察结果 → 更新状态 → 终止/继续；必须有步数、时间、token/费用预算。"
+        - "Harness：模型外层负责上下文组装、工具注册与路由、状态持久化、错误重试、权限/审批、沙箱、Trace、评测与降级。"
+        - "工具协议可选 MCP 暴露资源/工具；工具参数用 JSON Schema 校验，返回结构化结果；失败可重试但写操作需幂等与人工确认。"
+        - "模型/工具/数据解耦：模型可替换；检索与写操作分离；外部 Agent 协作可用 A2A，但需声明 Agent Card、任务生命周期与 Artifact 约束。"
+        - "评测：任务完成率、工具成功率、步数、人工介入、引用正确、越权/注入拦截、延迟与成本；保存 trace 可回放。"
+      follow_ups:
+        - question: "Agent 在循环里反复调用同一个失败工具，你如何防止死循环与成本失控？"
+          hit_points: ["最大步数/超时/预算", "相同参数检测、错误分类与退避上限", "超限时降级为提示用户或终止并记录原因"]
+        - question: "MCP 与 A2A 的边界是什么？"
+          hit_points: ["MCP 连接模型/Agent 与工具/资源上下文", "A2A 连接 Agent 与 Agent 的任务委派和协作", "可以同时使用，安全与可观测需贯穿"]
+        - question: "如何测试 Prompt 注入和越权工具调用？"
+          hit_points: ["构造恶意文档/工具返回内容", "检查模型不执行不可信指令、不越权传参", "审计与权限层兜底，并加回归评测"]
+      rubric_hint: "先端到端流程与组件图，再逐项给权限/错误/观测/评测设计，最后讲权衡与成本。"
+    - id: sys-inference-serving
+      title: "为本地/小团队设计 LLM 推理服务"
+      prompt_md: "请设计一个为本地或小团队提供 OpenAI 兼容接口的 LLM 推理服务：如何管理模型加载、KV Cache、批处理、显存/延迟、流式输出、并发与故障降级？请给出指标与评估方式。"
+      difficulty: 4
+      time_limit_sec: 300
+      tags: [inference, kv-cache, vllm, serving, latency]
+      linked_units: [infer-01-kv-sampling, arch-01-gqa]
+      key_points:
+        - "请求生命周期：鉴权/限流 → tokenizer 与 chat template → prefill → decode → 流式 SSE → 清理 KV Cache；模型版本与模板由服务端绑定。"
+        - "KV Cache 占用约与 B×S×L×h_kv×d_h×bytes 成正比；GQA/MQA/MLA 减少缓存，PagedAttention 降低碎片与预留。"
+        - "连续批处理提升吞吐但影响单请求延迟；区分 TTFT（prefill/排队）与 TPOT（decode 带宽），设置超时、max_new_tokens 与队列上限。"
+        - "可用性：健康检查、模型未加载/端点不可达时降级提示，流式中断可取消并释放资源；量化/投机解码需验证质量收益。"
+        - "评测：吞吐、并发、TTFT/TPOT、显存、错误率与质量回归；不要只用单次生成的体感。"
+      follow_ups:
+        - question: "用户抱怨首 token 很慢，你怎么定位与优化？"
+          hit_points: ["先区分排队、prefill 长度、模型加载/鉴权", "压缩 prompt、chunked prefill、前缀缓存", "监控 TTFT 分位数与并发"]
+        - question: "长上下文请求导致显存不足，有哪些取舍？"
+          hit_points: ["限制 max_model_len/并发，GQA/MLA 或 KV 量化", "滑动窗口/稀疏注意力影响能力需评测", "排队/拒绝/降级而不是直接 OOM"]
+      rubric_hint: "先给请求数据流与组件图，再用指标和故障模式说明调度与降级。"

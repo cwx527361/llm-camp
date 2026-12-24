@@ -1,6 +1,6 @@
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.api.serializers import progress_dict, question_dict, unit_summary
 from app.db.models import Question, Unit, UnitProgress, utcnow
 from app.db.session import get_db
+from app.services.frontier import related_for_unit
 from app.services.progress import get_or_create_daily_stat, local_date
 
 router = APIRouter(tags=["content"])
@@ -70,7 +71,9 @@ def get_roadmap(db: Session = Depends(get_db)) -> dict[str, Any]:
 
 
 @router.get("/units/{slug}")
-def get_unit(slug: str, db: Session = Depends(get_db)) -> dict[str, Any]:
+def get_unit(
+    slug: str, request: Request, db: Session = Depends(get_db)
+) -> dict[str, Any]:
     unit = _get_unit_or_404(db, slug)
     progress = db.get(UnitProgress, unit.id)
     question_count = (
@@ -96,6 +99,9 @@ def get_unit(slug: str, db: Session = Depends(get_db)) -> dict[str, Any]:
             "question_count": int(question_count),
             "source_urls": unit.source_urls,
             "license": unit.license,
+            "related_frontier": related_for_unit(
+                db, request.app.state.settings.content_dir, unit.id
+            ),
         }
     )
     return data

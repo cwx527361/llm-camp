@@ -25,7 +25,7 @@ ALLOWED_ICON_NAMES = {
     "check-circle", "x", "x-circle", "alert", "lock", "star", "star-filled",
     "flame", "trophy", "terminal", "checkbox", "checkbox-checked", "blocks",
     "cpu", "gauge", "target", "zap", "home", "dashboard", "settings", "sun",
-    "moon", "chevron-down", "search",
+    "moon", "chevron-down", "search", "play",
 }
 
 
@@ -232,6 +232,69 @@ class SpacesMetaModel(BaseModel):
     newbie_mode: list[str] = Field(min_length=1)
 
 
+class FollowUpModel(BaseModel):
+    question: str
+    hit_points: list[str] = Field(default_factory=list)
+
+
+class InterviewPresetModel(BaseModel):
+    id: str
+    title: str
+    prompt_md: str
+    difficulty: int = Field(ge=1, le=5)
+    time_limit_sec: int = Field(ge=30)
+    tags: list[str] = Field(default_factory=list)
+    linked_units: list[str] = Field(min_length=1)
+    key_points: list[str] = Field(min_length=1)
+    follow_ups: list[FollowUpModel] = Field(min_length=2)
+    rubric_hint: str = ""
+
+
+class InterviewModeModel(BaseModel):
+    id: str
+    name: str
+    icon: str = "spark"
+    description: str
+    outcome: str = ""
+    item_count: int = Field(ge=1)
+    time_per_item_sec: int = Field(ge=10)
+    duration_minutes: int = Field(ge=1)
+
+
+class InterviewsFileModel(BaseModel):
+    version: int = 1
+    updated_at: str
+    modes: list[InterviewModeModel] = Field(min_length=1)
+    items: dict[str, list[InterviewPresetModel]]
+
+
+class FrontierEntryModel(BaseModel):
+    id: str
+    title: str
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    category: Literal[
+        "architecture", "training", "inference", "agent", "eval", "safety", "data"
+    ]
+    source_type: Literal["paper", "tech_report", "blog", "release"]
+    source_url: str = Field(pattern=r"^https?://")
+    additional_sources: list[str] = Field(default_factory=list)
+    summary: str
+    why_it_matters: str
+    interview_angle: str
+    interview_relevance: int = Field(ge=1, le=5)
+    linked_units: list[str] = Field(min_length=1)
+    tags: list[str] = Field(default_factory=list)
+    status: Literal["draft", "verified", "deprecated"]
+    verified_at: str | None = None
+    added_by: str = ""
+
+
+class FrontierFileModel(BaseModel):
+    version: int = 1
+    updated_at: str
+    entries: list[FrontierEntryModel]
+
+
 def parse_front_matter(text: str) -> tuple[dict[str, Any], str]:
     if not text.startswith("---"):
         raise ValueError("missing YAML front matter")
@@ -343,23 +406,6 @@ def validate() -> int:
             errors.append(f"unit {uid}: needs >=3 questions, found {len(qs)}")
         if not any(q.type == "oral" and q.follow_ups for q in qs):
             errors.append(f"unit {uid}: needs >=1 oral question with follow_up chain")
-
-    frontier_count = 0
-    f_dir = CONTENT_DIR / "frontier"
-    if f_dir.exists():
-        for path in sorted(f_dir.glob("*.yaml")):
-            try:
-                item = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-            except yaml.YAMLError as exc:
-                errors.append(f"{path}: {exc}")
-                continue
-            for key in ("id", "title", "date", "source_url", "interview_relevance", "status"):
-                if key not in item:
-                    errors.append(f"{path}: missing field {key}")
-            for linked in item.get("linked_units", []) or []:
-                if linked not in units:
-                    errors.append(f"{path}: unknown linked_unit {linked}")
-            frontier_count += 1
 
     resource_ids: set[str] = set()
     resource_path = CONTENT_DIR / "resources.yaml"
@@ -618,6 +664,96 @@ def validate() -> int:
         missing = sorted(expected_space_ids - space_ids)
         errors.append(f"{spaces_dir}: missing expected spaces: {', '.join(missing)}")
 
+    # Interview mode presets (007)
+    interviews_path = CONTENT_DIR / "interviews.yaml"
+    if not interviews_path.exists():
+        errors.append(f"missing interview content: {interviews_path}")
+    else:
+        try:
+            interview_file = InterviewsFileModel.model_validate(
+                yaml.safe_load(interviews_path.read_text(encoding="utf-8")) or {}
+            )
+            mode_ids: set[str] = set()
+            for mode in interview_file.modes:
+                if mode.id in mode_ids:
+                    errors.append(f"{interviews_path}: duplicated mode id {mode.id}")
+                mode_ids.add(mode.id)
+                if mode.icon and mode.icon not in ALLOWED_ICON_NAMES:
+                    errors.append(
+                        f"{interviews_path}: mode {mode.id} uses unknown icon {mode.icon!r}"
+                    )
+            required_modes = {"rapid", "oral", "project", "system", "full"}
+            if not required_modes <= mode_ids:
+                errors.append(
+                    f"{interviews_path}: missing interview modes "
+                    f"{sorted(required_modes - mode_ids)}"
+                )
+            preset_ids: set[str] = set()
+            for kind, presets in interview_file.items.items():
+                if kind not in {"project", "system"}:
+                    errors.append(f"{interviews_path}: unknown preset kind {kind}")
+                for preset in presets:
+                    if preset.id in preset_ids:
+                        errors.append(
+                            f"{interviews_path}: duplicated preset id {preset.id}"
+                        )
+                    preset_ids.add(preset.id)
+                    for uid in preset.linked_units:
+                        if uid not in units:
+                            errors.append(
+                                f"{interviews_path}: preset {preset.id} "
+                                f"references unknown unit {uid}"
+                            )
+            for kind in ("project", "system"):
+                if len(interview_file.items.get(kind) or []) < 3:
+                    errors.append(
+                        f"{interviews_path}: preset kind {kind} needs at least 3 items"
+                    )
+        except (yaml.YAMLError, ValidationError) as exc:
+            errors.append(f"{interviews_path}: {exc}")
+
+    # Frontier Radar entries (008)
+    frontier_entries_count = 0
+    frontier_dir = CONTENT_DIR / "frontier"
+    if frontier_dir.exists():
+        entry_ids: set[str] = set()
+        source_urls: set[str] = set()
+        verified_entries = 0
+        for path in sorted(frontier_dir.glob("*.yaml")):
+            try:
+                frontier_file = FrontierFileModel.model_validate(
+                    yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+                )
+            except (yaml.YAMLError, ValidationError) as exc:
+                errors.append(f"{path}: {exc}")
+                continue
+            for entry in frontier_file.entries:
+                frontier_entries_count += 1
+                if entry.id in entry_ids:
+                    errors.append(f"{path}: duplicated frontier id {entry.id}")
+                entry_ids.add(entry.id)
+                if entry.source_url in source_urls:
+                    errors.append(
+                        f"{path}: duplicated frontier source_url {entry.source_url}"
+                    )
+                source_urls.add(entry.source_url)
+                for uid in entry.linked_units:
+                    if uid not in units:
+                        errors.append(
+                            f"{path}: frontier {entry.id} references unknown unit {uid}"
+                        )
+                if entry.status == "verified":
+                    verified_entries += 1
+                    if not entry.verified_at:
+                        errors.append(
+                            f"{path}: verified frontier {entry.id} needs verified_at"
+                        )
+        if verified_entries and verified_entries < 20:
+            errors.append(
+                f"{frontier_dir}: need at least 20 verified frontier entries "
+                f"(got {verified_entries})"
+            )
+
     if errors:
         print(f"❌ content validation failed ({len(errors)} errors)")
         for err in errors:
@@ -626,10 +762,11 @@ def validate() -> int:
 
     print(
         "✅ content validation passed: "
-        f"{len(units)} units, {len(seen_qids)} questions, {frontier_count} frontier items, "
+        f"{len(units)} units, {len(seen_qids)} questions, "
         f"{stage_count} stages, {module_count} modules, "
         f"{len(resource_ids)} resources, {lesson_count} lessons, {plan_count} plans, "
-        f"{space_count} spaces, {len(framework_ids)} frameworks"
+        f"{space_count} spaces, {len(framework_ids)} frameworks, "
+        f"{frontier_entries_count} frontier entries"
     )
     return 0
 

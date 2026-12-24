@@ -1,6 +1,6 @@
 # 008 · Frontier Radar — Feature Specification
 
-Status: Draft · Milestone: M4 · Created: 2026-12-22
+Status: Implemented（MVP，精选种子内容 + 已读/收藏） · Milestone: M4 · Created: 2026-12-22
 
 ## 1. 摘要
 「2026 前沿雷达」：可筛选、可追溯、与基础单元互链的前沿技术条目库，把最新技术

@@ -15,10 +15,10 @@ Status: Implemented · Milestone: M1 产品化 · Created: 2026-12-24
 - 几何：与品牌 Logo 的圆角、节点、星芒语言一致，不使用 emoji / 彩色贴图
 - 无障碍：装饰性图标 `aria-hidden`；独立表意图标通过 `title` 暴露 `role="img"`
 
-## 3. 图标清单（39 个）
+## 3. 图标清单（40 个）
 - 品牌 / 空间：`core`、`sprout`、`bot`、`network`、`database`、`project`、`layers`
 - 学习路线：`blocks`、`cpu`、`gauge`、`target`、`zap`、`sparkles`
-- 功能：`compass`、`map`、`book`、`flask`、`chat`、`terminal`、`search`
+- 功能：`compass`、`map`、`book`、`flask`、`chat`、`terminal`、`search`、`play`
 - 状态 / 操作：`spark`、`check`、`check-circle`、`x`、`x-circle`、`alert`、`lock`、`star`、`star-filled`、`flame`、`trophy`、`checkbox`、`checkbox-checked`
 - 侧栏导航：`home`、`dashboard`、`settings`、`sun`、`moon`、`chevron-down`
 

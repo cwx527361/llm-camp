@@ -1,6 +1,6 @@
 # 007 · Interview Mode — Feature Specification
 
-Status: Draft · Milestone: M3 · Created: 2026-12-22
+Status: Implemented（MVP，无 AI 可完整使用） · Milestone: M3 · Created: 2026-12-22
 
 ## 1. 摘要
 模拟面试与刷题：快问快答、口述题、项目深挖（MiniMind）、系统设计/场景、综合模拟；

@@ -260,6 +260,46 @@ export function UnitPage() {
 
           <UnitNotes key={unit.slug} slug={unit.slug} initialNote={unit.progress.note_md} />
 
+          {(unit.related_frontier?.length ?? 0) > 0 && (
+            <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold">相关前沿</h2>
+                <Link to="/frontier" className="text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+                  打开前沿雷达 →
+                </Link>
+              </div>
+              <p className="mt-1 text-xs text-slate-500">
+                把当前单元放回 2026 技术图景：下面条目已按面试相关度排序，可点击查看面试问法与来源。
+              </p>
+              <ul className="mt-3 space-y-2">
+                {unit.related_frontier?.map((entry) => (
+                  <li key={entry.id}>
+                    <Link
+                      to={`/frontier?entry=${encodeURIComponent(entry.id)}`}
+                      className="block rounded-xl border border-slate-100 p-3 transition hover:border-indigo-300 hover:bg-indigo-50/30 dark:border-slate-800 dark:hover:border-indigo-800 dark:hover:bg-indigo-950/20"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-medium">{entry.title}</span>
+                        <span className="font-mono text-[10px] text-slate-400">{entry.date}</span>
+                      </div>
+                      <p className="mt-1 line-clamp-1 text-xs text-slate-500">
+                        {entry.interview_angle}
+                      </p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
+                        <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                          {entry.category_name}
+                        </span>
+                        <span>面试相关度 {entry.interview_relevance}/5</span>
+                        {entry.read && <span className="text-emerald-600 dark:text-emerald-400">已读</span>}
+                        {entry.saved && <span className="text-violet-600 dark:text-violet-400">已收藏</span>}
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
             <h2 className="text-lg font-semibold">来源与许可</h2>
             <p className="mt-1 text-xs text-slate-500">本单元内容许可：{unit.license}</p>

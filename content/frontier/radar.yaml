@@ -1,0 +1,451 @@
+version: 1
+updated_at: "2026-12-24"
+entries:
+  - id: deepseek-v2-mla
+    title: "DeepSeek-V2：MLA 多头潜在注意力与 MoE"
+    date: "2024-05-07"
+    category: architecture
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2405.04434"
+    additional_sources: ["https://github.com/deepseek-ai/DeepSeek-V2"]
+    summary: "用低秩 latent 压缩 K/V 并解耦 RoPE key，同时配合 MoE 降低训练与推理成本。"
+    why_it_matters: "MLA 代表“压缩 KV 缓存”的另一条路线：不是简单共享 KV 头，而是先把 K/V 投影到低维隐表示。"
+    interview_angle: "怎样计算 MLA 的 KV Cache？它和 GQA/MQA 在压缩方式、表达力与实现复杂度上有什么区别？"
+    interview_relevance: 5
+    linked_units: [attn-02-multihead, infer-01-kv-sampling]
+    tags: [mla, kv-cache, moe, attention]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: deepseek-v3-report
+    title: "DeepSeek-V3 技术报告：MoE、MLA 与 FP8 训练"
+    date: "2024-12-27"
+    category: architecture
+    source_type: tech_report
+    source_url: "https://arxiv.org/abs/2412.19437"
+    additional_sources: ["https://github.com/deepseek-ai/DeepSeek-V3"]
+    summary: "671B 总参数、37B 激活参数的 MoE 模型，系统说明 MLA、无辅助损失负载均衡与 FP8 训练。"
+    why_it_matters: "把架构、训练系统与基础设施取舍放在同一份报告里，是理解“大模型是系统工程”的好案例。"
+    interview_angle: "MoE 为什么能实现参数量与单 token 计算量解耦？训练中如何做负载均衡与通信优化？"
+    interview_relevance: 5
+    linked_units: [arch-01-gqa, train-01-pretrain]
+    tags: [moe, mla, fp8, pretrain, systems]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: deepseek-r1
+    title: "DeepSeek-R1：用强化学习激发推理能力"
+    date: "2025-01-22"
+    category: training
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2501.12948"
+    additional_sources: ["https://github.com/deepseek-ai/DeepSeek-R1"]
+    summary: "展示 R1-Zero 的纯 RL 路线与 R1 的多阶段 SFT/RL 流程，讨论可验证奖励与蒸馏。"
+    why_it_matters: "把可验证奖励强化学习（RLVR）带到推理模型主线，是理解 GRPO、规则奖励与冷启动数据的入口。"
+    interview_angle: "R1 的训练阶段如何安排？为什么需要冷启动 SFT，又如何避免奖励投机？"
+    interview_relevance: 5
+    linked_units: [train-03-dpo-grpo, train-01-pretrain]
+    tags: [rlvr, grpo, reasoning, alignment]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: deepseekmath-grpo
+    title: "DeepSeekMath：GRPO 与数学推理 RL"
+    date: "2024-02-05"
+    category: training
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2402.03300"
+    additional_sources: []
+    summary: "提出 GRPO：对同一 prompt 采样一组回答，用组内相对奖励作为优势估计，无需 value/critic 网络。"
+    why_it_matters: "GRPO 是当前推理模型 RL 和后训练最常见的算法基线之一，理解它要从策略梯度与组内 baseline 出发。"
+    interview_angle: "GRPO 相比 PPO 省掉了什么？组内奖励完全相同时优势是多少？KL 约束为什么仍不可少？"
+    interview_relevance: 5
+    linked_units: [train-03-dpo-grpo]
+    tags: [grpo, ppo, rl, math]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: dpo-paper
+    title: "DPO：直接偏好优化"
+    date: "2023-05-29"
+    category: training
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2305.18290"
+    additional_sources: []
+    summary: "把 RLHF 的奖励最大化目标重参数化为对 chosen/rejected 对的分类式损失，无需显式 reward model 或在线 RL。"
+    why_it_matters: "DPO 让偏好对齐变得离线、稳定、易实现，但要理解它隐含的偏好假设与 β 的作用。"
+    interview_angle: "DPO 的隐式奖励是什么？β 变大或变小会怎样？数据分布偏移时 DPO 可能出什么问题？"
+    interview_relevance: 4
+    linked_units: [train-03-dpo-grpo, train-02-sft-lora]
+    tags: [dpo, preference, alignment]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: lora-paper
+    title: "LoRA：冻结基座的 Low-Rank Adaptation"
+    date: "2021-06-17"
+    category: training
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2106.09685"
+    additional_sources: []
+    summary: "用低秩矩阵 BA 表示权重增量 ΔW，冻结预训练权重，显著减少可训练参数与显存开销。"
+    why_it_matters: "LoRA 是个人设备上做 SFT/领域适配的关键技术；面试会追问 rank、目标层与合并推理。"
+    interview_angle: "LoRA 插在哪些层？rank 与 alpha 如何影响更新幅度？推理时如何合并或保持 adapter？"
+    interview_relevance: 4
+    linked_units: [train-02-sft-lora]
+    tags: [lora, peft, sft]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: chinchilla-scaling
+    title: "Chinchilla：训练 token 与模型规模的配比"
+    date: "2022-03-29"
+    category: training
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2203.15556"
+    additional_sources: []
+    summary: "在固定计算预算下，模型参数与训练 token 数应同步扩展；早期大模型往往训练不足。"
+    why_it_matters: "理解 scaling laws 能避免“只堆参数不喂数据”的直觉错误，也能解释小模型为什么需要更多 token。"
+    interview_angle: "如果算力预算固定，如何用 scaling law 选择参数量与 token 数？小模型可以怎么弥补？"
+    interview_relevance: 4
+    linked_units: [train-01-pretrain]
+    tags: [scaling-laws, pretrain, data]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: gqa-paper
+    title: "GQA：分组查询注意力"
+    date: "2023-05-22"
+    category: architecture
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2305.13245"
+    additional_sources: []
+    summary: "多个 Query 头共享一组 K/V 头，在接近 MQA 的推理速度与接近 MHA 的质量之间取平衡，并可用 uptraining 从 MHA 转换。"
+    why_it_matters: "GQA 是现代开源 LLM 的默认配置之一，是面试中解释 KV Cache、吞吐与质量取舍的高频题。"
+    interview_angle: "GQA 如何减少 KV Cache？h_kv=1 是哪一种注意力？GQA 与 MLA 的本质区别是什么？"
+    interview_relevance: 4
+    linked_units: [arch-01-gqa, attn-02-multihead]
+    tags: [gqa, mqa, kv-cache, attention]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: rope-paper
+    title: "RoPE：旋转位置编码"
+    date: "2021-04-20"
+    category: architecture
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2104.09864"
+    additional_sources: []
+    summary: "将绝对位置写成旋转矩阵作用于 Q/K，使内积只依赖相对位置，并支持一定程度的长度外推。"
+    why_it_matters: "RoPE 是当前长上下文模型的基础组件；理解频率、base 与插值/缩放是回答长度外推问题的前提。"
+    interview_angle: "为什么 RoPE 能表达相对位置？base 变大或变小对长上下文有什么影响？YaRN 解决什么问题？"
+    interview_relevance: 4
+    linked_units: [pos-01-rope, attn-02-multihead]
+    tags: [rope, position, long-context]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: rmsnorm-paper
+    title: "RMSNorm：均方根层归一化"
+    date: "2019-10-16"
+    category: architecture
+    source_type: paper
+    source_url: "https://arxiv.org/abs/1910.07467"
+    additional_sources: []
+    summary: "不减均值、只按均方根缩放并保留可学习缩放参数，简化 LayerNorm、提升训练速度。"
+    why_it_matters: "RMSNorm + Pre-LN 是现代 Transformer 的常见配置；需要能默写公式并解释为什么去掉均值仍有效。"
+    interview_angle: "RMSNorm 与 LayerNorm 的公式差在哪？去掉均值是否会损失表达能力？Pre-LN 为什么更易训练？"
+    interview_relevance: 3
+    linked_units: [norm-01-rmsnorm]
+    tags: [rmsnorm, layernorm, normalization]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: flashattention-2
+    title: "FlashAttention-2：更快的 IO 感知精确注意力"
+    date: "2023-07-17"
+    category: inference
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2307.08691"
+    additional_sources: []
+    summary: "通过分块在线 softmax 减少 HBM 读写，并改进并行度与工作划分，保持注意力数学结果不变。"
+    why_it_matters: "常被误解为“稀疏注意力”，实际上它优化的是 IO 与 kernel 效率；是训练与推理性能必问点。"
+    interview_angle: "FlashAttention 改的是计算复杂度还是显存 IO？它为什么能和稀疏注意力同时使用？"
+    interview_relevance: 5
+    linked_units: [attn-02-multihead, infer-01-kv-sampling]
+    tags: [flash-attention, io, kernel, attention]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: pagedattention-vllm
+    title: "PagedAttention 与 vLLM：KV Cache 分页管理"
+    date: "2023-09-12"
+    category: inference
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2309.06180"
+    additional_sources: ["https://docs.vllm.ai/"]
+    summary: "借用虚拟内存分页思想按块管理 KV Cache，减少预留与碎片并支持共享，显著提升推理吞吐。"
+    why_it_matters: "PagedAttention 解决的是显存管理，不是注意力公式；常与连续批处理一起出现在推理系统设计题中。"
+    interview_angle: "PagedAttention 优化了计算还是显存？为什么能提升并发吞吐？块大小与碎片如何权衡？"
+    interview_relevance: 5
+    linked_units: [infer-01-kv-sampling]
+    tags: [pagedattention, vllm, kv-cache, serving]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: speculative-decoding
+    title: "Speculative Decoding：用草稿模型加速生成"
+    date: "2022-11-30"
+    category: inference
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2211.17192"
+    additional_sources: []
+    summary: "小模型先提出多个候选 token，大模型并行验证；接受则一次前进多个 token，拒绝则按修正分布回退。"
+    why_it_matters: "它体现了推理加速中“以并行验证换串行解码”的思路，但需要验证正确性、接受率与草稿成本。"
+    interview_angle: "投机解码为什么不改变目标模型分布？什么场景收益最大？草稿模型质量和长度如何影响加速比？"
+    interview_relevance: 4
+    linked_units: [infer-01-kv-sampling]
+    tags: [speculative-decoding, inference, serving]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: awq-quantization
+    title: "AWQ：面向 LLM 推理的低比特权重量化"
+    date: "2023-06-01"
+    category: inference
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2306.00978"
+    additional_sources: []
+    summary: "基于 activation-aware 的权重保护与缩放，实现低比特权重量化并兼顾硬件效率与模型质量。"
+    why_it_matters: "量化是本地部署降显存与提升带宽利用率的重要工具，但必须同时评测质量、延迟与算子兼容性。"
+    interview_angle: "量化省的是显存还是计算？为什么 activation-aware 很重要？量化后掉点如何定位？"
+    interview_relevance: 4
+    linked_units: [infer-01-kv-sampling]
+    tags: [awq, quantization, inference]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: h2o-kv-eviction
+    title: "H2O：Heavy-Hitter Oracle 的 KV Cache 驱逐"
+    date: "2023-06-25"
+    category: inference
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2306.14048"
+    additional_sources: []
+    summary: "利用 attention 的稀疏性与 tokens 重要性动态保留 heavy hitters 与最近 token，从而压缩 KV Cache。"
+    why_it_matters: "长上下文推理的显存瓶颈不仅在模型权重，也在持续增长的 KV Cache；需要知道压缩/驱逐的取舍。"
+    interview_angle: "KV Cache 驱逐与 PagedAttention 解决的是同一个问题吗？驱逐策略会不会丢失关键远端信息？"
+    interview_relevance: 4
+    linked_units: [infer-01-kv-sampling]
+    tags: [kv-cache, h2o, long-context, inference]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: mamba-state-space
+    title: "Mamba：选择性状态空间模型"
+    date: "2023-12-01"
+    category: architecture
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2312.00752"
+    additional_sources: []
+    summary: "用输入依赖的选择机制让 SSM 参数随 token 变化，实现线性时间序列建模，挑战 Transformer 的二次注意力。"
+    why_it_matters: "理解线性/次二次架构是判断“Transformer 是否不可替代”的核心；面试常问与注意力的取舍。"
+    interview_angle: "Mamba 的复杂度为何是线性的？它在哪些任务上可能弱于注意力？混合架构如何互补？"
+    interview_relevance: 4
+    linked_units: [attn-02-multihead, infer-01-kv-sampling]
+    tags: [mamba, ssm, linear-attention, architecture]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: rag-original
+    title: "RAG：检索增强生成的原始论文"
+    date: "2020-05-22"
+    category: agent
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2005.11401"
+    additional_sources: []
+    summary: "把参数化记忆（seq2seq 模型）与非参数化记忆（检索器 + 文档索引）结合，用于知识密集任务。"
+    why_it_matters: "现代 Agent/知识库的 RAG 都绕不开检索、生成与证据归因三个环节；先从原始问题理解它。"
+    interview_angle: "RAG 的检索器和生成器如何联合训练？什么时候应该拒答？如何评估检索 vs 生成错误？"
+    interview_relevance: 4
+    linked_units: [train-02-sft-lora]
+    tags: [rag, retrieval, knowledge]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: self-rag
+    title: "Self-RAG：让模型自己决定何时检索与反思"
+    date: "2023-10-17"
+    category: agent
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2310.11511"
+    additional_sources: []
+    summary: "训练模型生成反思 token，按需检索并评估相关性、支持度与有用性，以提升事实性与可引用性。"
+    why_it_matters: "它把“是否检索、证据是否足够、回答是否有用”显式化，是设计可评测 RAG 的有用框架。"
+    interview_angle: "Self-RAG 与普通 RAG 的控制策略有什么不同？这些反思信号如何进入训练与推理？"
+    interview_relevance: 4
+    linked_units: [train-02-sft-lora]
+    tags: [rag, self-reflection, evaluation]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: react-agent
+    title: "ReAct：推理与行动交织的 Agent 范式"
+    date: "2022-10-06"
+    category: agent
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2210.03629"
+    additional_sources: []
+    summary: "在 Thought → Action → Observation 循环中交替推理与调用工具，减少幻觉并支持外部环境交互。"
+    why_it_matters: "几乎所有 Agent Loop 都会引用 ReAct；重点是理解状态更新、终止条件和工具反馈如何进入上下文。"
+    interview_angle: "ReAct 与 Plan-and-Execute 的区别？如何防止循环不终止？工具报错时如何恢复？"
+    interview_relevance: 5
+    linked_units: [train-02-sft-lora, infer-01-kv-sampling]
+    tags: [agent, react, loop, tools]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: toolformer
+    title: "Toolformer：模型自学何时调用外部工具"
+    date: "2023-02-09"
+    category: agent
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2302.04761"
+    additional_sources: []
+    summary: "通过自监督采样 API 调用并保留能降低语言模型损失的调用，训练模型自主决定何时调用计算器、搜索等工具。"
+    why_it_matters: "它代表工具学习/工具调用的早期范式；有助于区分“模型原生工具调用”与“Harness 编排工具”。"
+    interview_angle: "Toolformer 如何自动构造工具调用监督？为什么工具调用训练需要过滤低质量调用？"
+    interview_relevance: 4
+    linked_units: [train-02-sft-lora]
+    tags: [tool-use, function-calling, sft]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: mcp-spec-2025
+    title: "Model Context Protocol 规范（2025-06-18）"
+    date: "2025-06-18"
+    category: agent
+    source_type: release
+    source_url: "https://modelcontextprotocol.io/specification/2025-06-18"
+    additional_sources: ["https://modelcontextprotocol.io/"]
+    summary: "定义 Host/Client/Server 架构，以及 tools/resources/prompts、能力协商、JSON-RPC 与传输层约定。"
+    why_it_matters: "MCP 正在成为连接模型与本地工具/数据的开放协议；Agent 工程需要懂协议边界与安全模型。"
+    interview_angle: "MCP 的 tools 与 resources/prompts 有什么区别？stdio 与 Streamable HTTP 如何选择？如何防工具投毒？"
+    interview_relevance: 5
+    linked_units: [train-02-sft-lora]
+    tags: [mcp, protocol, tools, context]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: a2a-protocol-2025
+    title: "A2A：Agent2Agent 互操作协议"
+    date: "2025-04-09"
+    category: agent
+    source_type: blog
+    source_url: "https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/"
+    additional_sources: ["https://a2a-protocol.org/"]
+    summary: "让不同框架/厂商的 Agent 通过 Agent Card 发现能力、委派任务、同步/流式交换消息与 Artifacts。"
+    why_it_matters: "MCP 解决 Agent 接工具，A2A 解决 Agent 与 Agent 协作；两者常被混淆，面试需要讲清边界。"
+    interview_angle: "Agent Card 包含什么？A2A 任务生命周期有哪些状态？多 Agent 协作如何防止责任不清与越权？"
+    interview_relevance: 4
+    linked_units: [train-02-sft-lora]
+    tags: [a2a, multi-agent, protocol]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: building-effective-agents
+    title: "Anthropic：Building Effective Agents"
+    date: "2024-12-19"
+    category: agent
+    source_type: blog
+    source_url: "https://www.anthropic.com/engineering/building-effective-agents"
+    additional_sources: []
+    summary: "总结 workflows 与 agents 的差别：prompt chaining、routing、parallelization、orchestrator-workers、evaluator-optimizer 与 autonomous agents。"
+    why_it_matters: "不是所有问题都需要 Agent；从简单 workflow 起步、用评测决定复杂度，是工程落地最重要的判断。"
+    interview_angle: "什么时候用 workflow 而不是 Agent？orchestrator-workers 与 evaluator-optimizer 分别解决什么问题？"
+    interview_relevance: 4
+    linked_units: [train-02-sft-lora, infer-01-kv-sampling]
+    tags: [agent, harness, workflow, patterns]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: constitutional-ai
+    title: "Constitutional AI：用原则反馈训练无害助手"
+    date: "2022-12-15"
+    category: safety
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2212.08073"
+    additional_sources: []
+    summary: "用一套原则让模型自我批评与修订，再进行监督学习与基于 AI 反馈的偏好训练，减少人工标注有害回答。"
+    why_it_matters: "它展示了 AI 反馈、原则约束与对齐训练的关系，也是理解安全对齐与红队评估的背景。"
+    interview_angle: "Constitutional AI 的监督与 RL 阶段分别优化什么？AI 反馈会带来哪些偏差或奖励投机？"
+    interview_relevance: 3
+    linked_units: [train-02-sft-lora, train-03-dpo-grpo]
+    tags: [alignment, safety, rlhf]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: let-verify-step-by-step
+    title: "Let's Verify Step by Step：过程监督与验证器"
+    date: "2023-05-31"
+    category: training
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2305.20050"
+    additional_sources: []
+    summary: "用逐步过程标注与验证器奖励提升数学推理可靠性，展示过程监督相对结果监督的价值。"
+    why_it_matters: "对推理模型来说，结果奖励可能稀疏且可被投机；过程验证是 RLVR/推理评测的重要补充。"
+    interview_angle: "结果奖励与过程奖励各适合什么场景？验证器如何被用于 best-of-N 与 RL？"
+    interview_relevance: 4
+    linked_units: [train-03-dpo-grpo]
+    tags: [verifier, reasoning, process-supervision, rlvr]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: helm-evaluation
+    title: "HELM：语言模型的整体评测框架"
+    date: "2022-11-16"
+    category: eval
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2211.09110"
+    additional_sources: []
+    summary: "从准确性、校准、鲁棒性、公平性、偏见、毒性、效率等多场景系统评测 LLM，强调可复现与多指标。"
+    why_it_matters: "单一准确率无法刻画模型；评测需要明确场景、指标、基线、成本与失败模式。"
+    interview_angle: "怎样为一个垂类模型设计评测？为什么需要固定评测协议、无依据拒答与人工复核？"
+    interview_relevance: 3
+    linked_units: [train-02-sft-lora]
+    tags: [evaluation, benchmark, multi-metric]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: deduplicating-training-data
+    title: "Deduplicating Training Data Makes Language Models Better"
+    date: "2021-07-14"
+    category: data
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2107.06499"
+    additional_sources: []
+    summary: "提出近似重复检测方法，显示训练数据去重可减少记忆化、改善生成与训练效率。"
+    why_it_matters: "数据工程不是清洗完就行：重复数据会放大记忆化与评测污染；质量与血缘要进入模型训练闭环。"
+    interview_angle: "如何检测训练集/测试集泄漏？去重可能带来哪些偏差或过度删除？如何记录数据血缘？"
+    interview_relevance: 3
+    linked_units: [train-01-pretrain]
+    tags: [data-quality, deduplication, memorization]
+    status: verified
+    verified_at: "2026-12-24"
+    added_by: curated
+  - id: mamba-2-draft
+    title: "Mamba-2：状态空间对偶与更快的结构化 SSM"
+    date: "2024-05-31"
+    category: architecture
+    source_type: paper
+    source_url: "https://arxiv.org/abs/2405.21060"
+    additional_sources: []
+    summary: "候选条目：Mamba-2 提出 SSM 与注意力对偶视角并改进 GPU 效率；待进一步对照长上下文与混合架构评测。"
+    why_it_matters: "待审核：若确认进入主列表，可作为 Mamba 条目的后续演进。"
+    interview_angle: "Mamba-2 与 Mamba-1 的训练并行度和状态空间结构有什么变化？"
+    interview_relevance: 4
+    linked_units: [attn-02-multihead, infer-01-kv-sampling]
+    tags: [mamba, ssm, architecture]
+    status: draft
+    verified_at: null
+    added_by: curated-candidate

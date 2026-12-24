@@ -5,6 +5,10 @@ import { Icon } from './components/Icon'
 import { DashboardPage } from './pages/DashboardPage'
 import { ExperimentsPage } from './pages/ExperimentsPage'
 import { HomePage } from './pages/HomePage'
+import { FrontierPage } from './pages/FrontierPage'
+import { InterviewPage } from './pages/InterviewPage'
+import { InterviewReportPage } from './pages/InterviewReportPage'
+import { InterviewRoomPage } from './pages/InterviewRoomPage'
 import { LabDetailPage } from './pages/LabDetailPage'
 import { LabsPage } from './pages/LabsPage'
 import { KnowledgePage } from './pages/KnowledgePage'
@@ -130,15 +134,6 @@ function useHealth() {
   })
 }
 
-function Placeholder({ title }: { title: string }) {
-  return (
-    <section className="p-8">
-      <h1 className="text-2xl font-semibold">{title}</h1>
-      <p className="mt-2 text-sm text-slate-500">该模块将在后续里程碑按对应 spec 实现。</p>
-    </section>
-  )
-}
-
 export default function App() {
   const { data: health } = useHealth()
   const [dark, setDark] = useState(() => localStorage.getItem('llmc-theme') === 'dark')
@@ -257,8 +252,10 @@ export default function App() {
           <Route path="/labs/experiments" element={<ExperimentsPage />} />
           <Route path="/labs/:id" element={<LabDetailPage />} />
           <Route path="/tutor" element={<TutorPage />} />
-          <Route path="/interview" element={<Placeholder title="模拟面试" />} />
-          <Route path="/frontier" element={<Placeholder title="前沿雷达" />} />
+          <Route path="/interview" element={<InterviewPage />} />
+          <Route path="/interview/:sessionId/report" element={<InterviewReportPage />} />
+          <Route path="/interview/:sessionId" element={<InterviewRoomPage />} />
+          <Route path="/frontier" element={<FrontierPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Routes>
       </main>

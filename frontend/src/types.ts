@@ -45,6 +45,7 @@ export interface UnitDetail extends UnitSummary {
   question_count: number
   source_urls: string[]
   license: string
+  related_frontier?: FrontierUnitBrief[]
 }
 
 export interface QuestionSource {
@@ -725,6 +726,212 @@ export interface KnowledgeListResponse {
   items: KnowledgeNoteSummary[]
   total: number
   tags: string[]
+}
+
+export interface InterviewMode {
+  id: string
+  name: string
+  icon: string
+  description: string
+  outcome: string
+  item_count: number
+  time_per_item_sec: number
+  duration_minutes: number
+}
+
+export interface InterviewMeta {
+  version: number
+  updated_at: string
+  modes: InterviewMode[]
+  preset_counts: { project: number; system: number }
+}
+
+export interface InterviewItemSummary {
+  position: number
+  item_type: string
+  prompt_md: string
+  answered: boolean
+  score: number | null
+  timed_out: boolean
+}
+
+export interface InterviewFollowUp {
+  question: string
+  hit_points?: string[]
+}
+
+export interface InterviewItemPayload {
+  type?: 'single' | 'multi' | 'cloze' | string
+  options?: string[]
+  answer?: string | string[] | null
+  answers?: string[] | null
+  explanation_md?: string | null
+  unit_id?: string | null
+  title?: string
+  key_points?: string[]
+  follow_ups?: InterviewFollowUp[]
+  follow_up_count?: number
+  rubric_hint?: string
+  linked_units?: string[]
+}
+
+export interface InterviewItemState {
+  position: number
+  item_type: 'objective' | 'oral' | 'project' | 'system' | string
+  ref_id: string
+  prompt_md: string
+  difficulty: number
+  tags: string[]
+  time_limit_sec: number
+  answered: boolean
+  timed_out: boolean
+  score: number | null
+  correct: boolean | null
+  self_rating: number | null
+  response?: string | string[] | null
+  feedback_md?: string
+  dimensions?: Record<string, number>
+  payload: InterviewItemPayload
+}
+
+export interface InterviewSessionState {
+  id: string
+  mode: string
+  mode_name: string
+  status: 'in_progress' | 'completed' | 'abandoned' | string
+  config: Record<string, unknown>
+  current_index: number
+  total_items: number
+  answered_count: number
+  total_score: number | null
+  created_at: string | null
+  started_at: string | null
+  completed_at: string | null
+  current_item: InterviewItemState | null
+  items: InterviewItemSummary[]
+}
+
+export interface InterviewHistoryItem {
+  id: string
+  mode: string
+  mode_name: string
+  status: 'in_progress' | 'completed' | 'abandoned' | string
+  total_items: number
+  answered_count: number
+  total_score: number | null
+  created_at: string | null
+  completed_at: string | null
+}
+
+export interface InterviewHistoryResponse {
+  items: InterviewHistoryItem[]
+  total: number
+}
+
+export interface InterviewFeedback {
+  feedback_md?: string
+  answer?: string | string[] | null
+  answers?: string[] | null
+  explanation_md?: string | null
+  key_points?: string[]
+  follow_ups?: InterviewFollowUp[]
+  rubric_hint?: string
+  linked_units?: string[]
+}
+
+export interface InterviewReportItem extends InterviewItemState {
+  answered: boolean
+  timed_out: boolean
+  response: string | string[] | null
+  feedback: InterviewFeedback
+}
+
+export interface InterviewDimensionScore {
+  dimension: string
+  score: number
+  max_score: number
+  items_count: number
+}
+
+export interface InterviewReport {
+  id: string
+  mode: string
+  mode_name: string
+  status: string
+  total_score: number | null
+  total_items: number
+  answered_count: number
+  duration_sec: number
+  started_at: string | null
+  completed_at: string | null
+  dimensions: InterviewDimensionScore[]
+  weak_tags: { tag: string; count: number }[]
+  recommended_units: { id: string; slug: string; title: string; summary: string }[]
+  items: InterviewReportItem[]
+}
+
+export interface FrontierUnitRef {
+  id: string
+  slug: string
+  title: string
+}
+
+export interface FrontierEntry {
+  id: string
+  title: string
+  date: string
+  category: string
+  category_name: string
+  source_type: string
+  source_url: string
+  additional_sources: string[]
+  summary: string
+  why_it_matters: string
+  interview_angle: string
+  interview_relevance: number
+  linked_units: string[]
+  linked_units_info: FrontierUnitRef[]
+  tags: string[]
+  status: string
+  verified_at: string | null
+  added_by: string
+  read: boolean
+  saved: boolean
+  read_at: string | null
+  saved_at: string | null
+  related?: FrontierEntry[]
+}
+
+export interface FrontierCategory {
+  id: string
+  name: string
+  count: number
+}
+
+export interface FrontierListResponse {
+  items: FrontierEntry[]
+  total: number
+  categories: FrontierCategory[]
+  stats: {
+    verified: number
+    draft: number
+    deprecated: number
+    read: number
+    saved: number
+  }
+}
+
+export interface FrontierUnitBrief {
+  id: string
+  title: string
+  date: string
+  category: string
+  category_name: string
+  interview_relevance: number
+  interview_angle: string
+  summary: string
+  read: boolean
+  saved: boolean
 }
 
 export const TRACK_LABELS: Record<string, string> = {

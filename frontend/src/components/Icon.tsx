@@ -230,6 +230,7 @@ const GLYPHS = {
       <path d="m15.5 15.5 4.2 4.2" />
     </>
   ),
+  play: <path d="M8 5.5v13l10-6.5-10-6.5Z" />,
 } satisfies Record<string, ReactNode>
 
 type IconName = keyof typeof GLYPHS
