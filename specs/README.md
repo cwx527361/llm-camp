@@ -8,7 +8,7 @@
 | 004 | labs | Draft | M2 |
 | 005 | mac-training | Draft | M2 |
 | 006 | ai-tutor | Draft | M3 |
-| 007 | interview-mode（模拟面试：模式/限时/评分/报告） | Implemented | M3 |
+| 007 | interview-mode（模拟面试：模式/限时/评分/报告 + AI 考官/简历诊断/联网出题） | Implemented | M3 |
 | 008 | frontier-radar（前沿雷达：筛选/来源/关联单元/已读收藏 + 关键词订阅/定时检索） | Implemented | M4 |
 | 009 | craft-release | 待写 | M5 |
 | 010 | ai-companion（单元内 AI 陪学） | Draft | M3 |

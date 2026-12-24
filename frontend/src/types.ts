@@ -972,6 +972,179 @@ export interface FrontierUnitBrief {
   saved: boolean
 }
 
+export interface ResumeDiagnosisSection {
+  dimension: string
+  score: number
+  comment: string
+}
+
+export interface ResumeRewriteSuggestion {
+  original: string
+  rewrite: string
+  why: string
+}
+
+export interface ResumeDiagnosis {
+  overall_score: number
+  summary: string
+  sections: ResumeDiagnosisSection[]
+  strengths: string[]
+  risks: string[]
+  missing_keywords: string[]
+  rewrite_suggestions: ResumeRewriteSuggestion[]
+  next_actions: string[]
+  model?: string
+  target_company?: string
+  target_role?: string
+}
+
+export interface ResumeSummary {
+  id: string
+  title: string
+  filename: string
+  content_type: string
+  size_bytes: number
+  text_chars: number
+  excerpt: string
+  has_diagnosis: boolean
+  diagnosed_at: string | null
+  created_at: string | null
+  updated_at: string | null
+}
+
+export interface ResumeDetail extends ResumeSummary {
+  text_md: string
+  text_hash: string
+  diagnosis: ResumeDiagnosis | null
+}
+
+export interface ResumeListResponse {
+  items: ResumeSummary[]
+  total: number
+}
+
+export interface ResumeDiagnoseResponse {
+  resume: ResumeDetail
+  model: string
+  diagnosed_at: string | null
+}
+
+export interface AiPlanQuestion {
+  id: string
+  category: string
+  question: string
+  why_ask: string
+  reference_points: string[]
+  follow_up_hint: string
+  source_refs: string[]
+  difficulty: number
+}
+
+export interface AiSearchResult {
+  title: string
+  url: string
+  snippet: string
+  query?: string
+}
+
+export interface AiSearchQuery {
+  query: string
+  results: AiSearchResult[]
+  error: string | null
+}
+
+export interface AiPlanSearchResults {
+  queries: AiSearchQuery[]
+  results: AiSearchResult[]
+  errors: string[]
+}
+
+export interface AiMatchAnalysis {
+  summary: string
+  strengths: string[]
+  gaps: string[]
+  fit_score: number
+  interview_strategy?: string
+}
+
+export interface AiInterviewPlan {
+  id: string
+  resume_id: string | null
+  company: string
+  role: string
+  jd: string
+  questions: AiPlanQuestion[]
+  match_analysis: AiMatchAnalysis
+  search_results: AiPlanSearchResults
+  model: string
+  created_at: string | null
+}
+
+export interface AiEvaluation {
+  score: number
+  dimensions: Record<string, number>
+  strengths: string[]
+  improvements: string[]
+  follow_up_question: string
+  next_advice: string
+}
+
+export interface AiPendingQuestion {
+  kind: 'main' | 'follow_up' | string
+  main_index: number
+  prompt: string
+  category: string
+  difficulty: number
+}
+
+export interface AiInterviewState {
+  id: string
+  plan_id: string
+  resume_id: string | null
+  company: string
+  role: string
+  status: 'in_progress' | 'completed' | 'abandoned' | string
+  total_questions: number
+  current_main_index: number
+  pending_question: AiPendingQuestion | null
+  turns_count: number
+  last_evaluation: AiEvaluation | null
+  total_score: number | null
+  started_at: string | null
+  completed_at: string | null
+  created_at: string | null
+}
+
+export interface AiInterviewTurn {
+  index: number
+  main_index: number
+  kind: 'main' | 'follow_up' | string
+  prompt: string
+  main_prompt: string
+  category: string
+  answer: string
+  evaluation: AiEvaluation
+  answered_at: string | null
+}
+
+export interface AiInterviewReport {
+  id: string
+  plan_id: string
+  company: string
+  role: string
+  status: string
+  total_score: number | null
+  total_questions: number
+  answered_count: number
+  summary: string
+  dimensions: { dimension: string; score: number; items_count: number }[]
+  strengths: string[]
+  improvements: string[]
+  turns: AiInterviewTurn[]
+  started_at: string | null
+  completed_at: string | null
+}
+
 export const TRACK_LABELS: Record<string, string> = {
   tool: '工具线 · Transformers 实战',
   principle: '原理线 · 现代 LLM 组件',

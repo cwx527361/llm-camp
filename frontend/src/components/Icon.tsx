@@ -231,6 +231,12 @@ const GLYPHS = {
     </>
   ),
   play: <path d="M8 5.5v13l10-6.5-10-6.5Z" />,
+  upload: (
+    <>
+      <path d="M12 15V4M8 8l4-4 4 4" />
+      <path d="M4.5 15v3.2A1.8 1.8 0 0 0 6.3 20h11.4a1.8 1.8 0 0 0 1.8-1.8V15" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>
 
 type IconName = keyof typeof GLYPHS

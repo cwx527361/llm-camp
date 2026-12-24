@@ -61,3 +61,43 @@ Status: Implemented（MVP，无 AI 可完整使用） · Milestone: M3 · Create
 - AC-I04 报告含每维度得分、弱项标签、可点击推荐单元。
 - AC-I05 放弃 → archived/abandoned，不计入趋势。
 - AC-I06 导出 report.md 可读且含逐题记录。
+
+## 8. 新增实现：AI 面试官 · 简历 × 公司 × JD
+
+### 8.1 简历管理
+- 上传方式：文件（PDF / DOCX / TXT / Markdown，最大 8MB）base64 JSON 上传，或直接粘贴文本。
+- 解析：pypdf 提取 PDF 文本（扫描 PDF 提示改为粘贴/DOCX/TXT）；python-docx 提取段落与表格；文本/Markdown 直接读取。
+- 存储：`resumes(id, filename, content_type, title, text_md, text_hash, size_bytes, diagnosis_json, diagnosed_at, timestamps)`。
+- API：`POST /api/resumes`、`POST /api/resumes/text`、`GET /api/resumes`、`GET /api/resumes/{id}`、`DELETE /api/resumes/{id}`。
+
+### 8.2 简历诊断
+- `POST /api/resumes/{id}/diagnose`（可选 company / role / jd）。
+- 大模型按 5 个维度评分：岗位匹配、经历与项目深度、量化成果、技能表达、结构与可读性；
+  输出 overall_score、summary、sections、strengths、risks、missing_keywords、rewrite_suggestions、next_actions。
+- 约束：只依据简历真实信息，不编造经历或数字；改写建议保留原有事实。诊断结果持久化到简历。
+
+### 8.3 联网搜索 + 个性化面试计划
+- 搜索：Bing RSS（`format=rss`，主路径，重试 1 次）→ Bing HTML → DuckDuckGo HTML 回退；无需 API Key。
+- 查询：由 JD/简历提取关键词构造 1–2 条查询（如技能关键词 + 面试题、公司 + 岗位 + 面经）；
+  联网只发送公司、岗位、技能关键词，不发送简历全文。
+- `POST /api/ai-interviews/plan`：输入 resume_id/company/role/jd/question_count(3–10)/search_web；
+  LLM 结合简历、JD、搜索线索输出 match_analysis(strengths/gaps/fit_score)、interview_strategy 与题目清单
+  （category、question、why_ask、reference_points、follow_up_hint、source_refs、difficulty）。
+- 搜索结果与错误记录在 plan 中；搜索全部失败时仍可基于简历与 JD 生成计划。
+- 隐私：简历内容只发送到用户当前配置的 LLM 端点（默认本机 LM Studio）；搜索请求不包含简历全文。
+
+### 8.4 大模型考官（逐题问答）
+- `POST /api/ai-interviews` {plan_id} 创建会话；`GET /api/ai-interviews/{id}` 获取当前待回答问题与上一轮评估。
+- `POST /api/ai-interviews/{id}/answers` {answer}：
+  - 大模型作为考官基于简历/JD/参考要点对回答评分（0–100、准确性/结构/深度/表达、strengths、improvements、next_advice）。
+  - 主问题若存在明显空白，考官可追问一次（follow_up_question）；追问回答后进入下一道主问题。
+  - 所有主问题完成后自动结束并计算综合分；支持 abandon。
+- 数据表：`ai_interview_plans`、`ai_interview_runs`（questions_json / pending_question_json / turns_json / last_evaluation_json），迁移 `0010_ai_interview`。
+- `GET /api/ai-interviews/{id}/report` 与 `report.md`：综合分、维度均分、优势、待改进、逐轮问答与 AI 点评。
+
+### 8.5 前端
+- `/interview` 新增 AI 面试官入口卡片。
+- `/interview/ai`：上传/粘贴简历、简历列表、目标公司/岗位/JD 输入、简历诊断展示、联网搜索与计划预览、开始 AI 面试。
+- `/interview/ai/:sessionId`：AI 考场（主问题/追问、上一轮 AI 点评、提交回答）。
+- `/interview/ai/:sessionId/report`：AI 复盘报告与 Markdown 导出。
+- 无可用 LLM 端点时返回清晰错误提示，不影响原有题库模拟面试。

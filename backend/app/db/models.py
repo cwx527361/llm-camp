@@ -396,3 +396,65 @@ class FrontierFetchedItem(Base):
     raw: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ResumeProfile(Base):
+    __tablename__ = "resumes"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    filename: Mapped[str] = mapped_column(String(240), default="")
+    content_type: Mapped[str] = mapped_column(String(120), default="text/plain")
+    title: Mapped[str] = mapped_column(String(200), default="未命名简历")
+    text_md: Mapped[str] = mapped_column(Text, default="")
+    text_hash: Mapped[str] = mapped_column(String(64), default="")
+    size_bytes: Mapped[int] = mapped_column(Integer, default=0)
+    diagnosis_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    diagnosed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AiInterviewPlan(Base):
+    __tablename__ = "ai_interview_plans"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    resume_id: Mapped[str | None] = mapped_column(
+        ForeignKey("resumes.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    company: Mapped[str] = mapped_column(String(160), default="")
+    role: Mapped[str] = mapped_column(String(160), default="")
+    jd_text: Mapped[str] = mapped_column(Text, default="")
+    questions_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    match_analysis_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    search_results_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    model: Mapped[str] = mapped_column(String(120), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AiInterviewRun(Base):
+    __tablename__ = "ai_interview_runs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    plan_id: Mapped[str] = mapped_column(
+        ForeignKey("ai_interview_plans.id", ondelete="CASCADE"), index=True
+    )
+    resume_id: Mapped[str | None] = mapped_column(
+        ForeignKey("resumes.id", ondelete="SET NULL"), nullable=True
+    )
+    company: Mapped[str] = mapped_column(String(160), default="")
+    role: Mapped[str] = mapped_column(String(160), default="")
+    jd_text: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(16), default="in_progress")
+    questions_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    pending_question_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    turns_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    last_evaluation_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    total_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

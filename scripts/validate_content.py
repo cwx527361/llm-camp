@@ -25,7 +25,7 @@ ALLOWED_ICON_NAMES = {
     "check-circle", "x", "x-circle", "alert", "lock", "star", "star-filled",
     "flame", "trophy", "terminal", "checkbox", "checkbox-checked", "blocks",
     "cpu", "gauge", "target", "zap", "home", "dashboard", "settings", "sun",
-    "moon", "chevron-down", "search", "play",
+    "moon", "chevron-down", "search", "play", "upload",
 }
 
 

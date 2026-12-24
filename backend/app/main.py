@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import (
+    ai_interviews,
     content,
     curriculum,
     frontier,
@@ -15,6 +16,7 @@ from app.api.routes import (
     learning,
     lessons,
     meta,
+    resumes,
     spaces,
     tutor,
 )
@@ -91,6 +93,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(knowledge.router, prefix="/api")
     app.include_router(interviews.router, prefix="/api")
     app.include_router(frontier.router, prefix="/api")
+    app.include_router(resumes.router, prefix="/api")
+    app.include_router(ai_interviews.router, prefix="/api")
     return app
 
 

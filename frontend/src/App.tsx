@@ -3,6 +3,9 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { Icon } from './components/Icon'
 import { DashboardPage } from './pages/DashboardPage'
+import { AiInterviewPage } from './pages/AiInterviewPage'
+import { AiInterviewReportPage } from './pages/AiInterviewReportPage'
+import { AiInterviewRoomPage } from './pages/AiInterviewRoomPage'
 import { ExperimentsPage } from './pages/ExperimentsPage'
 import { HomePage } from './pages/HomePage'
 import { FrontierPage } from './pages/FrontierPage'
@@ -252,6 +255,9 @@ export default function App() {
           <Route path="/labs/experiments" element={<ExperimentsPage />} />
           <Route path="/labs/:id" element={<LabDetailPage />} />
           <Route path="/tutor" element={<TutorPage />} />
+          <Route path="/interview/ai" element={<AiInterviewPage />} />
+          <Route path="/interview/ai/:sessionId/report" element={<AiInterviewReportPage />} />
+          <Route path="/interview/ai/:sessionId" element={<AiInterviewRoomPage />} />
           <Route path="/interview" element={<InterviewPage />} />
           <Route path="/interview/:sessionId/report" element={<InterviewReportPage />} />
           <Route path="/interview/:sessionId" element={<InterviewRoomPage />} />
