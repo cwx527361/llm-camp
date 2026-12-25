@@ -2,8 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { apiDelete, apiGet, apiPost, apiPut, formatDate } from '../api'
 import { Icon } from '../components/Icon'
+import { KnowledgeGraph } from '../components/knowledge/KnowledgeGraph'
+import { NodeInspector } from '../components/knowledge/NodeInspector'
 import { Markdown } from '../components/Markdown'
 import type {
+  KnowledgeGraphNode,
+  KnowledgeGraphResponse,
   KnowledgeListResponse,
   KnowledgeNoteDetail,
   KnowledgeNoteSummary,
@@ -25,6 +29,7 @@ export function KnowledgePage() {
   const [query, setQuery] = useState('')
   const [tagFilter, setTagFilter] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [activeNodeId, setActiveNodeId] = useState<string | null>(null)
   const [draftTitle, setDraftTitle] = useState('')
   const [draftContent, setDraftContent] = useState('')
   const [draftTags, setDraftTags] = useState('')
@@ -47,11 +52,31 @@ export function KnowledgePage() {
     enabled: Boolean(selectedId),
   })
 
+  const graphQuery = useQuery<KnowledgeGraphResponse>({
+    queryKey: ['knowledge-graph'],
+    queryFn: () => apiGet('/api/knowledge/graph'),
+    retry: false,
+  })
+
   const notes = useMemo(() => listQuery.data?.items ?? [], [listQuery.data])
   const detail = detailQuery.data ?? null
+  const graph = graphQuery.data ?? null
+  const selectedNode = useMemo(
+    () =>
+      activeNodeId && graph
+        ? graph.nodes.find((node) => node.id === activeNodeId) ?? null
+        : null,
+    [activeNodeId, graph],
+  )
+  const graphNodeById = useMemo(
+    () => new Map((graph?.nodes ?? []).map((node) => [node.id, node])),
+    [graph],
+  )
 
   useEffect(() => {
-    if (!selectedId && notes.length > 0) setSelectedId(notes[0].id)
+    if (!selectedId && notes.length > 0) {
+      setSelectedId(notes[0].id)
+    }
   }, [notes, selectedId])
 
   useEffect(() => {
@@ -65,20 +90,23 @@ export function KnowledgePage() {
   const invalidateKnowledge = () => {
     void queryClient.invalidateQueries({ queryKey: ['knowledge-notes'] })
     void queryClient.invalidateQueries({ queryKey: ['knowledge-note'] })
+    void queryClient.invalidateQueries({ queryKey: ['knowledge-graph'] })
   }
 
   const createMutation = useMutation({
-    mutationFn: () =>
+    mutationFn: (payload: { title?: string; tags?: string[] } = {}) =>
       apiPost<KnowledgeNoteDetail>('/api/knowledge/notes', {
-        title: '未命名笔记',
+        title: payload.title?.trim() || '未命名笔记',
         content_md: '',
-        tags: [],
+        tags: payload.tags ?? [],
         source_refs: [],
       }),
     onSuccess: (created) => {
       setSelectedId(created.id)
+      setActiveNodeId(null)
       queryClient.setQueryData(['knowledge-note', created.id], created)
       void queryClient.invalidateQueries({ queryKey: ['knowledge-notes'] })
+      void queryClient.invalidateQueries({ queryKey: ['knowledge-graph'] })
     },
   })
 
@@ -113,6 +141,7 @@ export function KnowledgePage() {
             : old,
       )
       setSelectedId(null)
+      setActiveNodeId(null)
       invalidateKnowledge()
     },
   })
@@ -128,6 +157,25 @@ export function KnowledgePage() {
     saveMutation.reset()
     deleteMutation.reset()
     setSelectedId(noteId)
+    setActiveNodeId(null)
+  }
+
+  const handleSelectGraphNode = (nodeId: string | null) => {
+    setActiveNodeId(nodeId)
+    if (!nodeId) return
+    if (nodeId.startsWith('note:')) {
+      const noteId = nodeId.slice(5)
+      if (noteId !== selectedId) {
+        saveMutation.reset()
+        deleteMutation.reset()
+        setSelectedId(noteId)
+      }
+      window.setTimeout(() => {
+        document
+          .getElementById('knowledge-note-panel')
+          ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+      }, 0)
+    }
   }
 
   const requestDelete = () => {
@@ -136,26 +184,37 @@ export function KnowledgePage() {
     if (confirmed) deleteMutation.mutate(detail.id)
   }
 
+  const createGhostNote = (node: KnowledgeGraphNode) => {
+    if (createMutation.isPending) return
+    const title = String(node.meta.raw_title ?? node.title)
+    createMutation.mutate({ title })
+  }
+
   const mutationError = createMutation.error || saveMutation.error || deleteMutation.error
+  const activeIsNonNote = Boolean(
+    activeNodeId && selectedNode && selectedNode.type !== 'note',
+  )
+  const showNoteEditor = selectedId !== null
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 p-6 lg:p-8">
+    <div className="mx-auto max-w-[1500px] space-y-5 p-6 lg:p-8">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="text-xs font-medium uppercase tracking-wide text-violet-700 dark:text-violet-300">
-            Personal Knowledge Vault · Markdown + Wiki Links
+          <div className="inline-flex items-center gap-1.5 text-xs font-medium text-violet-700 dark:text-violet-300">
+            <Icon name="network" size={14} />
+            Personal Knowledge Graph
           </div>
           <h1 className="mt-1 text-2xl font-bold">知识库</h1>
-          <p className="mt-1 max-w-3xl text-sm text-slate-500">
-            本地 Markdown 文件为真源，SQLite 做索引：用原子笔记沉淀概念与经验，用{' '}
+          <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+            以本地 Markdown 为真源：写下原子笔记，用{' '}
             <code className="rounded bg-slate-100 px-1 text-xs dark:bg-slate-800">[[标题]]</code>{' '}
-            把知识连接起来。笔记文件保存在本机 <code>vault/notes/</code>，默认不进入公共 Git。
+            和来源引用连接；图谱会把笔记与单元、讲义、题目、前沿、资源通过标签与知识关系自动连成一张网。
           </p>
         </div>
         <button
           type="button"
           disabled={createMutation.isPending}
-          onClick={() => createMutation.mutate()}
+          onClick={() => createMutation.mutate({})}
           className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900"
         >
           {createMutation.isPending ? '创建中…' : '＋ 新建笔记'}
@@ -168,7 +227,35 @@ export function KnowledgePage() {
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
+      <KnowledgeGraph
+        graph={graph}
+        loading={graphQuery.isLoading}
+        error={
+          graphQuery.error instanceof Error
+            ? graphQuery.error.message
+            : graphQuery.error
+              ? '未知错误'
+              : null
+        }
+        onRetry={() => void graphQuery.refetch()}
+        selectedNodeId={activeNodeId}
+        onSelectNode={handleSelectGraphNode}
+        onCloseOverlay={() => setActiveNodeId(null)}
+        overlay={
+          activeIsNonNote && selectedNode ? (
+            <NodeInspector
+              node={selectedNode}
+              edges={graph?.edges ?? []}
+              nodeById={graphNodeById}
+              onSelectNode={(nodeId) => handleSelectGraphNode(nodeId)}
+              onCreateGhost={createGhostNote}
+              creatingGhost={createMutation.isPending}
+            />
+          ) : null
+        }
+      />
+
+      <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
         <aside className="space-y-3">
           <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
             <label htmlFor="knowledge-search" className="text-xs font-medium text-slate-500">
@@ -235,7 +322,7 @@ export function KnowledgePage() {
                   : '还没有笔记。点右上角「新建笔记」开始第一条原子笔记。'}
               </div>
             ) : (
-              <ul className="max-h-[32rem] divide-y divide-slate-100 overflow-auto dark:divide-slate-800">
+              <ul className="max-h-[34rem] divide-y divide-slate-100 overflow-auto dark:divide-slate-800">
                 {notes.map((note: KnowledgeNoteSummary) => (
                   <li key={note.id}>
                     <button
@@ -278,48 +365,34 @@ export function KnowledgePage() {
           </div>
 
           <div className="rounded-xl border border-dashed border-slate-300 p-3 text-[11px] leading-relaxed text-slate-500 dark:border-slate-700">
-            <div className="font-medium text-slate-600 dark:text-slate-300">链接语法</div>
-            <div className="mt-1">
-              <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">[[注意力机制]]</code>{' '}
-              链接到同名笔记；支持{' '}
-              <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">[[标题|别名]]</code> 与{' '}
-              <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">[[标题#小节]]</code>。
+            <div className="font-medium text-slate-600 dark:text-slate-300">图谱是怎么连起来的？</div>
+            <div className="mt-1.5 space-y-1">
+              <p>
+                <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">[[标题]]</code>{' '}
+                连接笔记；标签把笔记和单元、题目、前沿、资源连到同一个主题。
+              </p>
+              <p>
+                来源引用支持{' '}
+                <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">unit:attn-01-softmax</code>
+                、lesson、question、frontier、resource 等前缀。
+              </p>
+              <p>点击图谱节点查看关联；拖拽节点、滚轮缩放，或按类型筛选。</p>
             </div>
           </div>
         </aside>
 
-        <main className="min-w-0 space-y-4">
-          {selectedId === null ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-300">
-                <Icon name="book" size={32} />
-              </div>
-              <h2 className="mt-3 text-lg font-semibold">把学到的、做过的，沉淀成自己的知识</h2>
-              <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-slate-500">
-                建议一条笔记只讲清一个概念或一段经验：先在正文写下自己的理解，再用{' '}
-                <code className="rounded bg-slate-100 px-1 text-xs dark:bg-slate-800">[[标题]]</code>{' '}
-                连接到相关笔记；也可以记录来源引用，例如 unit:token-01-tokenizer。
-              </p>
-              <button
-                type="button"
-                onClick={() => createMutation.mutate()}
-                disabled={createMutation.isPending}
-                className="mt-4 rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:opacity-50"
-              >
-                新建第一条笔记
-              </button>
-            </div>
-          ) : detailQuery.isLoading && !detail ? (
+        <main className="min-w-0" id="knowledge-note-panel">
+          {showNoteEditor && detailQuery.isLoading && !detail ? (
             <div className="rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">
               正在打开笔记…
             </div>
-          ) : detailQuery.error && !detail ? (
+          ) : showNoteEditor && detailQuery.error && !detail ? (
             <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
               无法打开笔记：{detailQuery.error instanceof Error ? detailQuery.error.message : '未知错误'}
             </div>
-          ) : detail ? (
+          ) : showNoteEditor && detail ? (
             <>
-              <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+              <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <label htmlFor="note-title" className="text-[11px] text-slate-500">
@@ -376,7 +449,7 @@ export function KnowledgePage() {
                       aria-label="笔记正文"
                       value={draftContent}
                       onChange={(event) => setDraftContent(event.target.value)}
-                      rows={16}
+                      rows={14}
                       placeholder="写下一个概念、一段经验或一个待验证的问题…"
                       className="mt-0.5 w-full resize-y rounded-lg border border-slate-300 bg-white p-3 font-mono text-sm leading-relaxed outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-950"
                     />
@@ -396,7 +469,9 @@ export function KnowledgePage() {
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 dark:border-slate-800">
                   <div className="text-[11px] text-slate-400">
                     创建于 {formatDate(detail.created_at)} · 更新于 {formatDate(detail.updated_at)}
-                    {dirty && <span className="ml-2 text-amber-600 dark:text-amber-400">有未保存修改</span>}
+                    {dirty && (
+                      <span className="ml-2 text-amber-600 dark:text-amber-400">有未保存修改</span>
+                    )}
                   </div>
                   <div className="flex gap-2">
                     <button
@@ -419,7 +494,7 @@ export function KnowledgePage() {
                 </div>
               </section>
 
-              <section className="grid gap-3 md:grid-cols-2">
+              <section className="mt-4 grid gap-3 md:grid-cols-2">
                 <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
                   <h2 className="text-sm font-semibold">引用 / 出链（{detail.links.length}）</h2>
                   {detail.links.length === 0 ? (
@@ -476,7 +551,27 @@ export function KnowledgePage() {
                 </div>
               </section>
             </>
-          ) : null}
+          ) : (
+            <section className="rounded-xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-300">
+                <Icon name="book" size={32} />
+              </div>
+              <h2 className="mt-3 text-lg font-semibold">把学到的、做过的，沉淀成自己的知识</h2>
+              <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+                建议一条笔记只讲清一个概念或一段经验：先在正文写下自己的理解，再用{' '}
+                <code className="rounded bg-slate-100 px-1 text-xs dark:bg-slate-800">[[标题]]</code>{' '}
+                连接到相关笔记；也可以记录来源引用，例如 unit:attn-01-softmax。上方图谱已展示平台内的全部知识。
+              </p>
+              <button
+                type="button"
+                onClick={() => createMutation.mutate({})}
+                disabled={createMutation.isPending}
+                className="mt-4 rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:opacity-50"
+              >
+                新建第一条笔记
+              </button>
+            </section>
+          )}
         </main>
       </div>
     </div>

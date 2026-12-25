@@ -4,6 +4,10 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { KnowledgePage } from './pages/KnowledgePage'
 import type {
+  KnowledgeGraphEdge,
+  KnowledgeGraphNode,
+  KnowledgeGraphNodeType,
+  KnowledgeGraphResponse,
   KnowledgeListResponse,
   KnowledgeNoteDetail,
   KnowledgeNoteSummary,
@@ -55,6 +59,197 @@ function summarize(note: KnowledgeNoteDetail): KnowledgeNoteSummary {
 
 let notes: KnowledgeNoteDetail[] = []
 
+function makeGraph(): KnowledgeGraphResponse {
+  const nodes: KnowledgeGraphNode[] = [
+    {
+      id: 'unit:attn-01-softmax',
+      type: 'unit',
+      title: 'Softmax 与注意力分数',
+      label: 'Softmax 与注意力分数',
+      summary: '数值稳定与温度',
+      tags: ['attention', 'softmax'],
+      route: '/units/attention-01-softmax',
+      external_url: null,
+      ref_id: 'attn-01-softmax',
+      meta: {},
+      updated_at: null,
+      degree: 4,
+    },
+    {
+      id: 'lesson:m01-pytorch-basics',
+      type: 'lesson',
+      title: 'PyTorch 最小训练循环',
+      label: 'PyTorch 最小训练循环',
+      summary: '从张量到 optimizer.step',
+      tags: [],
+      route: '/lessons/m01-pytorch-basics',
+      external_url: null,
+      ref_id: 'm01-pytorch-basics',
+      meta: {},
+      updated_at: null,
+      degree: 1,
+    },
+    {
+      id: 'question:q1',
+      type: 'question',
+      title: 'Softmax 为什么要减最大值？',
+      label: 'Softmax 为什么要减最大值？',
+      summary: 'Softmax 为什么要减最大值？',
+      tags: ['attention'],
+      route: '/units/attention-01-softmax',
+      external_url: null,
+      ref_id: 'q1',
+      meta: {},
+      updated_at: null,
+      degree: 1,
+    },
+    {
+      id: 'frontier:deepseek-r1',
+      type: 'frontier',
+      title: 'DeepSeek-R1：用强化学习激发推理能力',
+      label: 'DeepSeek-R1',
+      summary: '推理模型与 RLVR',
+      tags: ['attention'],
+      route: '/frontier',
+      external_url: 'https://arxiv.org/abs/2501.12948',
+      ref_id: 'deepseek-r1',
+      meta: {},
+      updated_at: null,
+      degree: 1,
+    },
+    {
+      id: 'resource:minimind-repo',
+      type: 'resource',
+      title: 'MiniMind 主仓',
+      label: 'MiniMind 主仓',
+      summary: '从零训练小 LLM',
+      tags: [],
+      route: '/resources',
+      external_url: 'https://github.com/jingyaogong/minimind',
+      ref_id: 'minimind-repo',
+      meta: {},
+      updated_at: null,
+      degree: 2,
+    },
+    {
+      id: 'tag:attention',
+      type: 'tag',
+      title: '#attention',
+      label: '#attention',
+      summary: '关联 4 个知识点',
+      tags: [],
+      route: null,
+      external_url: null,
+      ref_id: 'attention',
+      meta: { tag: 'attention' },
+      updated_at: null,
+      degree: 4,
+    },
+    {
+      id: 'tag:softmax',
+      type: 'tag',
+      title: '#softmax',
+      label: '#softmax',
+      summary: '关联 2 个知识点',
+      tags: [],
+      route: null,
+      external_url: null,
+      ref_id: 'softmax',
+      meta: { tag: 'softmax' },
+      updated_at: null,
+      degree: 2,
+    },
+    {
+      id: 'unresolved:未完成笔记',
+      type: 'unresolved',
+      title: '未完成笔记',
+      label: '未完成笔记',
+      summary: '有笔记引用了这个标题，但还没有同名笔记。',
+      tags: [],
+      route: null,
+      external_url: null,
+      ref_id: null,
+      meta: { raw_title: '未完成笔记' },
+      updated_at: null,
+      degree: 1,
+    },
+  ]
+  const edges: KnowledgeGraphEdge[] = [
+    { id: 'e1', source: 'unit:attn-01-softmax', target: 'tag:attention', relation: 'tagged' },
+    { id: 'e2', source: 'unit:attn-01-softmax', target: 'tag:softmax', relation: 'tagged' },
+    { id: 'e3', source: 'unit:attn-01-softmax', target: 'question:q1', relation: 'has_question' },
+    {
+      id: 'e4',
+      source: 'lesson:m01-pytorch-basics',
+      target: 'resource:minimind-repo',
+      relation: 'uses_resource',
+    },
+    {
+      id: 'e5',
+      source: 'frontier:deepseek-r1',
+      target: 'unit:attn-01-softmax',
+      relation: 'linked_unit',
+    },
+    { id: 'e6', source: 'resource:minimind-repo', target: 'tag:attention', relation: 'tagged' },
+    { id: 'e7', source: 'question:q1', target: 'tag:attention', relation: 'tagged' },
+    { id: 'e8', source: 'frontier:deepseek-r1', target: 'tag:attention', relation: 'tagged' },
+  ]
+  for (const note of notes) {
+    const nodeId = `note:${note.id}`
+    nodes.push({
+      id: nodeId,
+      type: 'note',
+      title: note.title,
+      label: note.title,
+      summary: note.excerpt,
+      tags: note.tags,
+      route: `/knowledge?note=${note.id}`,
+      external_url: null,
+      ref_id: note.id,
+      meta: { source_refs: note.source_refs },
+      updated_at: note.updated_at,
+      degree: 2 + note.tags.length,
+    })
+    for (const tag of note.tags) {
+      if (tag === 'attention' || tag === 'softmax') {
+        edges.push({
+          id: `e-${note.id}-${tag}`,
+          source: nodeId,
+          target: `tag:${tag}`,
+          relation: 'tagged',
+        })
+      }
+    }
+    if (note.id === 'k-softmax001') {
+      edges.push({ id: 'e-note-link', source: nodeId, target: 'note:k-attention', relation: 'wiki_link' })
+      edges.push({
+        id: 'e-note-ref',
+        source: nodeId,
+        target: 'unit:attn-01-softmax',
+        relation: 'reference',
+      })
+      edges.push({
+        id: 'e-note-ghost',
+        source: nodeId,
+        target: 'unresolved:未完成笔记',
+        relation: 'unresolved_link',
+      })
+    }
+  }
+  const byType = Object.fromEntries(
+    ['note', 'unit', 'lesson', 'question', 'frontier', 'resource', 'tag', 'unresolved'].map(
+      (type) => [type, nodes.filter((node) => node.type === type).length],
+    ),
+  ) as Record<KnowledgeGraphNodeType, number>
+  return {
+    version: 1,
+    generated_at: '2026-12-25T08:00:00+00:00',
+    nodes,
+    edges,
+    stats: { nodes: nodes.length, edges: edges.length, by_type: byType, isolated: 0 },
+  }
+}
+
 function json(data: unknown, status = 200) {
   return { ok: status < 400, status, json: async () => data }
 }
@@ -62,6 +257,7 @@ function json(data: unknown, status = 200) {
 const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = new URL(String(input), 'http://localhost')
   const method = init?.method ?? 'GET'
+  if (url.pathname === '/api/knowledge/graph' && method === 'GET') return json(makeGraph())
   if (url.pathname === '/api/knowledge/notes' && method === 'GET') {
     const q = (url.searchParams.get('q') ?? '').toLowerCase()
     const tag = url.searchParams.get('tag') ?? ''
@@ -217,6 +413,63 @@ describe('KnowledgePage', () => {
       )
       expect(deleteCall).toBeTruthy()
     })
+  })
+
+  it('renders the whole-library graph, filters types and opens node inspector', async () => {
+    renderPage()
+    await waitForSelectedTitle('Softmax 笔记')
+    expect(await screen.findByRole('img', { name: /知识图谱/ })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: '深度单元：Softmax 与注意力分数' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '个人笔记：Softmax 笔记' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '待创建：未完成笔记' })).toBeInTheDocument()
+
+    const unitFilter = screen.getByRole('button', { name: /^深度单元 \d+$/ })
+    fireEvent.click(unitFilter)
+    expect(
+      screen.queryByRole('button', { name: '深度单元：Softmax 与注意力分数' }),
+    ).not.toBeInTheDocument()
+    fireEvent.click(unitFilter)
+    expect(
+      screen.getByRole('button', { name: '深度单元：Softmax 与注意力分数' }),
+    ).toBeInTheDocument()
+
+    fireEvent.keyDown(
+      screen.getByRole('button', { name: '深度单元：Softmax 与注意力分数' }),
+      { key: 'Enter' },
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'Softmax 与注意力分数' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('关联关系')).toBeInTheDocument()
+    expect(screen.getByText(/包含题目/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /打开原页面/ })).toHaveAttribute(
+      'href',
+      '/units/attention-01-softmax',
+    )
+  })
+
+  it('creates a missing note from an unresolved graph node', async () => {
+    renderPage()
+    await waitForSelectedTitle('Softmax 笔记')
+    fireEvent.keyDown(screen.getByRole('button', { name: '待创建：未完成笔记' }), {
+      key: 'Enter',
+    })
+    expect(
+      await screen.findByRole('heading', { name: '待创建笔记「未完成笔记」' }),
+    ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '创建「未完成笔记」笔记' }))
+    await waitFor(() => {
+      const postCall = fetchMock.mock.calls.find(
+        ([url, init]) =>
+          String(url).includes('/api/knowledge/notes') && init?.method === 'POST',
+      )
+      expect(postCall).toBeTruthy()
+      const body = JSON.parse(String(postCall?.[1]?.body)) as Record<string, unknown>
+      expect(body.title).toBe('未完成笔记')
+    })
+    await waitForSelectedTitle('未完成笔记')
   })
 
   it('shows empty state when there are no notes', async () => {

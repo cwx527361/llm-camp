@@ -152,3 +152,92 @@ def test_reindex_rebuilds_from_markdown_files(client):
     removed = client.post("/api/knowledge/reindex")
     assert removed.json() == {"notes": 1, "links": 0}
     assert client.get("/api/knowledge/notes/k-manual123456").status_code == 404
+
+
+def test_knowledge_graph_connects_notes_and_all_platform_knowledge(client):
+    source = _create(
+        client,
+        title="Softmax 笔记",
+        content_md="数值稳定写法，关联 [[注意力机制]] 和 [[待补全概念]]。",
+        tags=["attention", "softmax"],
+        source_refs=["unit:attn-01-softmax", "resource:minimind-repo"],
+    )
+    target = _create(
+        client,
+        title="注意力机制",
+        content_md="QKV 与缩放点积注意力。",
+        tags=["attention"],
+    )
+
+    graph = client.get("/api/knowledge/graph").json()
+    nodes = {node["id"]: node for node in graph["nodes"]}
+    edges = {(edge["source"], edge["target"], edge["relation"]) for edge in graph["edges"]}
+
+    # Every knowledge type is represented in the same graph.
+    assert graph["stats"]["by_type"] == {
+        "note": 2,
+        "unit": 10,
+        "lesson": 8,
+        "question": 31,
+        "frontier": 27,
+        "resource": 27,
+        "tag": 58,
+        "unresolved": 1,
+    }
+    assert graph["stats"]["nodes"] == len(graph["nodes"])
+    assert graph["stats"]["edges"] == len(graph["edges"])
+    assert graph["stats"]["isolated"] == 0
+    assert {
+        "unit:attn-01-softmax",
+        "lesson:m01-pytorch-basics",
+        "resource:minimind-repo",
+    } <= set(nodes)
+    assert any(node_id.startswith("question:") for node_id in nodes)
+    assert any(node_id.startswith("frontier:") for node_id in nodes)
+
+    source_node = f"note:{source['id']}"
+    target_node = f"note:{target['id']}"
+    assert nodes[source_node]["type"] == "note"
+    assert nodes[source_node]["route"] == f"/knowledge?note={source['id']}"
+    assert nodes["unit:attn-01-softmax"]["route"] == "/units/attention-01-softmax"
+    assert nodes["lesson:m01-pytorch-basics"]["route"] == "/lessons/m01-pytorch-basics"
+
+    # Explicit note relationships: wiki link, source reference, unresolved link.
+    assert (source_node, target_node, "wiki_link") in edges
+    assert (source_node, "unit:attn-01-softmax", "reference") in edges
+    assert (source_node, "resource:minimind-repo", "reference") in edges
+    assert (source_node, "unresolved:待补全概念", "unresolved_link") in edges
+    assert nodes["unresolved:待补全概念"]["type"] == "unresolved"
+
+    # Shared tags become hub nodes that connect notes with platform knowledge.
+    tag_neighbors = {
+        edge["source"] if edge["target"] == "tag:attention" else edge["target"]
+        for edge in graph["edges"]
+        if "tag:attention" in (edge["source"], edge["target"])
+    }
+    assert {source_node, target_node, "unit:attn-01-softmax"} <= tag_neighbors
+
+    # Curriculum and curated relationships are present as edges.
+    assert ("lesson:m01-pytorch-basics", "resource:pytorch-tutorials", "uses_resource") in edges
+    assert ("resource:pytorch-tutorials", "unit:attn-01-softmax", "prerequisite") not in edges
+    assert any(relation == "prerequisite" for _, _, relation in edges)
+    assert any(relation == "has_question" for _, _, relation in edges)
+    assert any(relation == "linked_unit" for _, _, relation in edges)
+    assert any(relation == "supports_unit" for _, _, relation in edges)
+
+    # Adding the missing note resolves the ghost node on the next graph read.
+    _create(client, title="待补全概念", content_md="补全后的概念。", tags=["attention"])
+    refreshed = client.get("/api/knowledge/graph").json()
+    refreshed_edges = {
+        (edge["source"], edge["target"], edge["relation"])
+        for edge in refreshed["edges"]
+    }
+    refreshed_nodes = {node["id"] for node in refreshed["nodes"]}
+    assert "unresolved:待补全概念" not in refreshed_nodes
+    assert any(
+        source == source_node
+        and relation == "wiki_link"
+        and target.startswith("note:")
+        and target != target_node
+        for source, target, relation in refreshed_edges
+    )

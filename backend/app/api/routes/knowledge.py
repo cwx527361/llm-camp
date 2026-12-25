@@ -18,6 +18,7 @@ from app.services.knowledge import (
     sync_vault,
     update_note,
 )
+from app.services.knowledge_graph import build_knowledge_graph
 
 router = APIRouter(tags=["knowledge"])
 
@@ -59,6 +60,11 @@ def post_note(
         return create_note(db, _vault_dir(request), body.model_dump())
     except KnowledgeValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/knowledge/graph")
+def get_knowledge_graph(request: Request, db: Session = Depends(get_db)) -> dict[str, Any]:
+    return build_knowledge_graph(db, request.app.state.settings.content_dir)
 
 
 @router.post("/knowledge/reindex")

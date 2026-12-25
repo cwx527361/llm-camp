@@ -1,0 +1,66 @@
+:root {
+  --kg-bg: #ffffff;
+  --kg-dot: #cbd5e1;
+  --kg-edge: #cbd5e1;
+  --kg-edge-strong: #0284c7;
+  --kg-label: #334155;
+  --kg-label-halo: #ffffff;
+}
+
+.dark {
+  --kg-bg: #0f172a;
+  --kg-dot: #1e293b;
+  --kg-edge: #334155;
+  --kg-edge-strong: #38bdf8;
+  --kg-label: #e2e8f0;
+  --kg-label-halo: #0f172a;
+}
+
+.kg-canvas {
+  position: relative;
+  height: clamp(460px, 56vh, 680px);
+  overflow: hidden;
+  background-color: var(--kg-bg);
+  background-image: radial-gradient(circle, var(--kg-dot) 1px, transparent 1px);
+  background-size: 20px 20px;
+  touch-action: none;
+}
+
+.kg-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.kg-svg.is-dragging {
+  cursor: grabbing;
+}
+
+.kg-edge {
+  stroke: var(--kg-edge);
+  fill: none;
+  transition: stroke 150ms ease, opacity 150ms ease, stroke-width 150ms ease;
+}
+
+.kg-edge.is-active {
+  stroke: var(--kg-edge-strong);
+}
+
+.kg-node-label {
+  fill: var(--kg-label);
+  paint-order: stroke;
+  stroke: var(--kg-label-halo);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+  font-weight: 500;
+}
+
+@media (max-width: 860px) {
+  .kg-canvas {
+    height: 460px;
+  }
+}

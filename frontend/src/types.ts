@@ -738,6 +738,53 @@ export interface KnowledgeListResponse {
   tags: string[]
 }
 
+export type KnowledgeGraphNodeType =
+  | 'note'
+  | 'unit'
+  | 'lesson'
+  | 'question'
+  | 'frontier'
+  | 'resource'
+  | 'tag'
+  | 'unresolved'
+
+export interface KnowledgeGraphNode {
+  id: string
+  type: KnowledgeGraphNodeType
+  title: string
+  label: string
+  summary: string
+  tags: string[]
+  route: string | null
+  external_url: string | null
+  ref_id: string | null
+  meta: Record<string, unknown>
+  updated_at: string | null
+  degree: number
+}
+
+export interface KnowledgeGraphEdge {
+  id: string
+  source: string
+  target: string
+  relation: string
+}
+
+export interface KnowledgeGraphStats {
+  nodes: number
+  edges: number
+  by_type: Record<KnowledgeGraphNodeType, number>
+  isolated: number
+}
+
+export interface KnowledgeGraphResponse {
+  version: number
+  generated_at: string | null
+  nodes: KnowledgeGraphNode[]
+  edges: KnowledgeGraphEdge[]
+  stats: KnowledgeGraphStats
+}
+
 export interface InterviewMode {
   id: string
   name: string
