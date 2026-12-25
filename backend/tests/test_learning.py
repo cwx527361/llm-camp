@@ -183,3 +183,96 @@ def test_accuracy_windows_and_unit_completion(client):
     }
     assert states["norm-01-rmsnorm"] == "locked"
     assert roadmap["completed"] == 0
+
+
+def test_dashboard_insights_cover_periods_stages_tracks_and_types(client):
+    first = client.post(
+        "/api/questions/q-attn-01-001/attempt",
+        json={"answer": "B", "duration_ms": 60_000},
+    )
+    assert first.status_code == 200 and first.json()["correct"] is True
+    second = client.post(
+        "/api/questions/q-norm-01-002/attempt",
+        json={"answer": ["A", "B", "C"], "duration_ms": 30_000},
+    )
+    assert second.status_code == 200 and second.json()["correct"] is True
+    reviewed = client.post(
+        "/api/review/q-attn-01-001", json={"rating": 3, "duration_ms": 120_000}
+    )
+    assert reviewed.status_code == 200
+    completed = client.post(
+        "/api/units/attention-01-softmax/complete", json={"confidence": 4}
+    )
+    assert completed.status_code == 200
+
+    dashboard = client.get("/api/dashboard").json()
+
+    periods = dashboard["periods"]
+    assert list(periods) == ["today", "week", "month", "all"]
+    for key in periods:
+        row = periods[key]
+        assert row["label"] in {"今日", "本周", "本月", "全部"}
+        assert row["attempts"] == 2
+        assert row["correct"] == 2
+        assert row["accuracy"] == 100.0
+        assert row["review_logs"] == 1
+        assert row["total_activities"] == 3
+        assert row["study_minutes"] == 3
+        assert row["active_days"] == 1
+        assert row["units_completed"] == 1
+        assert row["lessons_completed"] == 0
+    assert periods["today"]["range_label"] == periods["today"]["end_date"][5:]
+    assert periods["week"]["start_date"] is not None
+    assert periods["month"]["range_label"] == periods["month"]["end_date"][:7]
+    assert periods["all"]["start_date"] is None
+    assert periods["all"]["range_label"] == "全部时间"
+
+    assert len(dashboard["daily_trend"]) == 14
+    today_row = dashboard["daily_trend"][-1]
+    assert today_row["label"] == "今天"
+    assert today_row["attempts"] == 2
+    assert today_row["correct"] == 2
+    assert today_row["review_logs"] == 1
+    assert today_row["total_activities"] == 3
+    assert today_row["study_minutes"] == 3
+
+    assert len(dashboard["weekly_trend"]) == 8
+    current_week = dashboard["weekly_trend"][-1]
+    assert current_week["is_current"] is True
+    assert current_week["attempts"] == 2
+    assert current_week["review_logs"] == 1
+    assert current_week["total_activities"] == 3
+
+    stages = {row["id"]: row for row in dashboard["stages"]}
+    assert [row["id"] for row in dashboard["stages"]] == [
+        "foundation",
+        "modern-llm",
+        "pretrain",
+        "posttrain",
+        "inference",
+        "frontier",
+    ]
+    assert stages["foundation"]["short_title"] == "Transformer 基础"
+    assert stages["foundation"]["attempts"] == 1
+    assert stages["foundation"]["accuracy"] == 100.0
+    assert stages["foundation"]["unit_completed"] == 1
+    assert stages["foundation"]["unit_total"] == 3
+    assert stages["foundation"]["lesson_total"] == 1
+    assert stages["foundation"]["progress_percent"] == 25
+    assert stages["modern-llm"]["attempts"] == 1
+    assert stages["modern-llm"]["correct"] == 1
+    assert stages["frontier"]["unit_total"] == 0
+    assert stages["frontier"]["lesson_total"] == 3
+
+    tracks = {row["track"]: row for row in dashboard["tracks"]}
+    assert tracks["tool"]["attempts"] == 1
+    assert tracks["tool"]["accuracy"] == 100.0
+    assert tracks["tool"]["study_minutes"] == 1
+    assert tracks["principle"]["attempts"] == 1
+    assert tracks["principle"]["accuracy"] == 100.0
+
+    types = {row["type"]: row for row in dashboard["question_types"]}
+    assert types["single"]["attempts"] == 1
+    assert types["multi"]["attempts"] == 1
+    assert types["single"]["label"] == "单选题"
+    assert types["multi"]["label"] == "多选题"

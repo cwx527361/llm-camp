@@ -176,6 +176,80 @@ export interface TrackProgress {
   total: number
   completed: number
   percent: number
+  attempts?: number
+  correct?: number
+  accuracy?: number
+  study_minutes?: number
+}
+
+export interface DashboardPeriodStats {
+  key: 'today' | 'week' | 'month' | 'all'
+  label: string
+  start_date: string | null
+  end_date: string
+  range_label: string
+  attempts: number
+  correct: number
+  accuracy: number
+  review_logs: number
+  total_activities: number
+  study_minutes: number
+  active_days: number
+  units_completed: number
+  lessons_completed: number
+}
+
+export interface DashboardDailyActivity {
+  date: string
+  label: string
+  weekday: string
+  attempts: number
+  correct: number
+  accuracy: number
+  review_logs: number
+  total_activities: number
+  study_minutes: number
+}
+
+export interface DashboardWeeklyActivity {
+  week_start: string
+  week_end: string
+  label: string
+  is_current: boolean
+  attempts: number
+  correct: number
+  accuracy: number
+  review_logs: number
+  total_activities: number
+  study_minutes: number
+  active_days: number
+}
+
+export interface DashboardStageInsight {
+  id: string
+  order: number
+  title: string
+  short_title: string
+  unit_ids: string[]
+  lesson_ids: string[]
+  unit_total: number
+  unit_completed: number
+  lesson_total: number
+  lesson_completed: number
+  attempts: number
+  correct: number
+  accuracy: number
+  study_minutes: number
+  active_days: number
+  progress_percent: number
+}
+
+export interface DashboardQuestionTypeStat {
+  type: string
+  label: string
+  attempts: number
+  correct: number
+  accuracy: number
 }
 
 export interface DashboardData {
@@ -207,6 +281,11 @@ export interface DashboardData {
     attempts: number
     open_mistakes: number
   }
+  periods?: Record<'today' | 'week' | 'month' | 'all', DashboardPeriodStats>
+  daily_trend?: DashboardDailyActivity[]
+  weekly_trend?: DashboardWeeklyActivity[]
+  stages?: DashboardStageInsight[]
+  question_types?: DashboardQuestionTypeStat[]
 }
 
 export interface LabRun {

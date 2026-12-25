@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.api.serializers import card_dict, iso, question_dict, unit_summary
 from app.db.models import (
     FsrsCard,
+    LessonProgress,
     Mistake,
     Question,
     QuestionAttempt,
@@ -24,6 +25,7 @@ from app.db.models import (
 from app.db.session import get_db
 from app.services import fsrs
 from app.services.grading import UnsupportedQuestionType, grade_question
+from app.services.learning_insights import build_learning_insights
 from app.services.progress import get_or_create_daily_stat, local_date
 
 router = APIRouter(tags=["learning"])
@@ -392,7 +394,7 @@ def _accuracy_window(
 
 
 @router.get("/dashboard")
-def get_dashboard(db: Session = Depends(get_db)) -> dict[str, Any]:
+def get_dashboard(request: Request, db: Session = Depends(get_db)) -> dict[str, Any]:
     now = utcnow()
     today = local_date(now)
     units = db.scalars(select(Unit)).all()
@@ -538,6 +540,22 @@ def get_dashboard(db: Session = Depends(get_db)) -> dict[str, Any]:
             }
         )
 
+    lesson_progress = db.scalars(select(LessonProgress)).all()
+    insights = build_learning_insights(
+        attempts=attempts,
+        review_logs=review_logs,
+        questions=questions,
+        units=units,
+        unit_progress=progress_rows,
+        lesson_progress=lesson_progress,
+        today=today,
+        content_dir=request.app.state.settings.content_dir,
+    )
+    track_stats = insights.pop("track_stats")
+    empty_track = {"attempts": 0, "correct": 0, "accuracy": 0.0, "study_minutes": 0}
+    for track_row in track_rows:
+        track_row.update(track_stats.get(track_row["track"], empty_track))
+
     return {
         "date": today.isoformat(),
         "today": {
@@ -573,4 +591,5 @@ def get_dashboard(db: Session = Depends(get_db)) -> dict[str, Any]:
             "attempts": len(attempts),
             "open_mistakes": sum(1 for m in mistakes if m.resolved_at is None),
         },
+        **insights,
     }

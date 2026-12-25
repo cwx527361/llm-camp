@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiGet, apiSend, formatPercent } from '../api'
 import { Icon } from '../components/Icon'
@@ -66,8 +67,13 @@ function AccuracyCard({
   )
 }
 
+type PeriodKey = 'today' | 'week' | 'month' | 'all'
+type TrendMode = 'daily' | 'weekly'
+
 export function DashboardPage() {
   const queryClient = useQueryClient()
+  const [periodKey, setPeriodKey] = useState<PeriodKey>('week')
+  const [trendMode, setTrendMode] = useState<TrendMode>('daily')
   const { data, isLoading, error } = useQuery<DashboardData>({
     queryKey: ['dashboard'],
     queryFn: () => apiGet('/api/dashboard'),
@@ -98,6 +104,58 @@ export function DashboardPage() {
     { label: '累计作答', value: String(totals.attempts), icon: 'checkbox' },
     { label: '总正确率', value: formatPercent(accuracy.all.accuracy), icon: 'gauge' },
   ]
+  const periods = data.periods
+  const activePeriod = periods?.[periodKey]
+  const stages = data.stages ?? []
+  const questionTypes = data.question_types ?? []
+  const dailyTrend = data.daily_trend ?? []
+  const weeklyTrend = data.weekly_trend ?? []
+  const periodKeys: PeriodKey[] = ['today', 'week', 'month', 'all']
+  const trendRows =
+    trendMode === 'daily'
+      ? dailyTrend.map((row) => ({
+          key: row.date,
+          label: row.label,
+          value: row.total_activities,
+          highlight: row.label === '今天',
+          title: `${row.date}：${row.attempts} 次答题 · ${row.review_logs} 次复习 · ${row.study_minutes} 分钟`,
+        }))
+      : weeklyTrend.map((row) => ({
+          key: row.week_start,
+          label: row.label,
+          value: row.total_activities,
+          highlight: row.is_current,
+          title: `${row.week_start} ~ ${row.week_end}：${row.attempts} 次答题 · ${row.review_logs} 次复习 · ${row.study_minutes} 分钟 · 活跃 ${row.active_days} 天`,
+        }))
+  const maxTrendValue = Math.max(1, ...trendRows.map((row) => row.value))
+  const periodMetrics = activePeriod
+    ? [
+        {
+          label: '答题',
+          value: String(activePeriod.attempts),
+          unit: '次',
+          hint: `答对 ${activePeriod.correct} 题`,
+        },
+        {
+          label: '正确率',
+          value: formatPercent(activePeriod.accuracy),
+          unit: '',
+          hint: activePeriod.attempts > 0 ? `共作答 ${activePeriod.attempts} 次` : '暂无答题记录',
+        },
+        {
+          label: '间隔复习',
+          value: String(activePeriod.review_logs),
+          unit: '次',
+          hint: `活跃 ${activePeriod.active_days} 天`,
+        },
+        {
+          label: '学习时长',
+          value: String(activePeriod.study_minutes),
+          unit: '分钟',
+          hint: `完成 ${activePeriod.units_completed} 单元 · ${activePeriod.lessons_completed} 讲义`,
+        },
+      ]
+    : []
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 p-6 lg:p-8">
@@ -370,6 +428,14 @@ export function DashboardPage() {
                       style={{ width: `${track.percent}%` }}
                     />
                   </div>
+                  <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                    <span>作答 {track.attempts ?? 0} 次</span>
+                    <span>
+                      {track.attempts && track.attempts > 0
+                        ? `正确率 ${formatPercent(track.accuracy ?? 0)}`
+                        : '暂无答题记录'}
+                    </span>
+                  </div>
                 </div>
               )
             })}
@@ -421,6 +487,269 @@ export function DashboardPage() {
           tone="emerald"
         />
       </div>
+
+      {periods && activePeriod && (
+        <section className="space-y-4" aria-label="多维度学习洞察">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+                多维度学习洞察
+              </h2>
+              <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+                不只看今天：按时间窗口、课程阶段和题型拆解学习表现。
+              </p>
+            </div>
+            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-800 dark:bg-slate-900">
+              {periodKeys.map((key) => {
+                const row = periods[key]
+                const active = key === periodKey
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setPeriodKey(key)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                      active
+                        ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-slate-100'
+                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    {row.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
+            <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-950/50 dark:text-sky-300">
+                    <Icon name="gauge" size={18} />
+                  </span>
+                  <div>
+                    <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                      时间维度
+                    </h3>
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      {activePeriod.label} · {activePeriod.range_label}
+                    </p>
+                  </div>
+                </div>
+                <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] dark:border-slate-700 dark:bg-slate-800/70">
+                  {([
+                    ['daily', '14 天'],
+                    ['weekly', '8 周'],
+                  ] as const).map(([mode, label]) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      aria-pressed={trendMode === mode}
+                      onClick={() => setTrendMode(mode)}
+                      className={`rounded-md px-2 py-1 font-medium transition ${
+                        trendMode === mode
+                          ? 'bg-white text-slate-700 shadow-sm dark:bg-slate-900 dark:text-slate-200'
+                          : 'text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {periodMetrics.map((metric) => (
+                  <div
+                    key={metric.label}
+                    className="rounded-xl bg-slate-50/80 px-3 py-2.5 dark:bg-slate-950/40"
+                  >
+                    <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      {metric.label}
+                    </div>
+                    <div className="mt-1 text-xl font-extrabold tabular-nums tracking-tight text-slate-900 dark:text-slate-100">
+                      {metric.value}
+                      {metric.unit && (
+                        <span className="ml-1 text-[10px] font-medium text-slate-400 dark:text-slate-500">
+                          {metric.unit}
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-0.5 truncate text-[10px] text-slate-500 dark:text-slate-400">
+                      {metric.hint}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-auto border-t border-slate-100 pt-3 dark:border-slate-800">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                    {trendMode === 'daily' ? '近 14 天学习活动' : '近 8 周学习活动'}
+                  </span>
+                  <span className="text-[10px] text-slate-400 dark:text-slate-500">
+                    柱高 = 答题 + 间隔复习次数
+                  </span>
+                </div>
+                {trendRows.some((row) => row.value > 0) ? (
+                  <div className="mt-2 flex h-28 items-end gap-1 sm:gap-1.5">
+                    {trendRows.map((row) => (
+                      <div
+                        key={row.key}
+                        className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
+                        title={row.title}
+                      >
+                        <span className="text-[10px] tabular-nums text-slate-400 dark:text-slate-500">
+                          {row.value || ''}
+                        </span>
+                        <div
+                          className={`w-full max-w-7 rounded-t-md transition ${
+                            row.value > 0
+                              ? row.highlight
+                                ? 'bg-gradient-to-t from-violet-500 to-sky-400'
+                                : 'bg-sky-400/80 group-hover:bg-sky-500'
+                              : 'bg-slate-100 dark:bg-slate-800'
+                          }`}
+                          style={{
+                            height: `${row.value > 0 ? Math.max(6, Math.round((row.value / maxTrendValue) * 78)) : 4}px`,
+                          }}
+                        />
+                        <span
+                          className={`w-full truncate text-center text-[9px] ${
+                            row.highlight
+                              ? 'font-semibold text-sky-700 dark:text-sky-300'
+                              : 'text-slate-400 dark:text-slate-500'
+                          }`}
+                        >
+                          {row.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="mt-3 rounded-xl border border-dashed border-slate-200 p-4 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                    完成答题或间隔复习后，这里会出现{trendMode === 'daily' ? '近 14 天' : '近 8 周'}的学习活动柱状图。
+                  </div>
+                )}
+              </div>
+            </section>
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-start gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-950/50 dark:text-violet-300">
+                  <Icon name="layers" size={18} />
+                </span>
+                <div>
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                    阶段进度
+                  </h3>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    按课程阶段查看单元 / 讲义完成度与答题表现。
+                  </p>
+                </div>
+              </div>
+              {stages.length > 0 ? (
+                <ul className="mt-4 space-y-3.5">
+                  {stages.map((stage, index) => (
+                    <li key={stage.id}>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-slate-100 text-[10px] font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                            {index + 1}
+                          </span>
+                          <span className="truncate text-sm font-medium text-slate-700 dark:text-slate-200">
+                            {stage.short_title}
+                          </span>
+                        </div>
+                        <span className="shrink-0 text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                          {stage.unit_completed}/{stage.unit_total} 单元
+                          {stage.lesson_total > 0
+                            ? ` · ${stage.lesson_completed}/${stage.lesson_total} 讲义`
+                            : ''}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex items-center gap-2.5">
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-sky-500 to-violet-500"
+                            style={{
+                              width: `${Math.max(stage.progress_percent > 0 ? 3 : 0, Math.min(100, stage.progress_percent))}%`,
+                            }}
+                          />
+                        </div>
+                        <span className="w-9 text-right text-[11px] font-semibold tabular-nums text-slate-600 dark:text-slate-300">
+                          {stage.progress_percent}%
+                        </span>
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                        <span>
+                          作答 {stage.attempts} 次 · 正确率{' '}
+                          {stage.attempts > 0 ? formatPercent(stage.accuracy) : '—'}
+                        </span>
+                        <span>
+                          {stage.study_minutes > 0
+                            ? `学习 ${stage.study_minutes} 分钟`
+                            : '尚未开始答题'}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="mt-4 rounded-xl border border-dashed border-slate-200 p-4 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                  暂无阶段数据。
+                </div>
+              )}
+            </section>
+          </div>
+
+          {questionTypes.length > 0 && (
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-start gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300">
+                  <Icon name="blocks" size={18} />
+                </span>
+                <div>
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                    题型表现
+                  </h3>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    按题型查看作答量与正确率，找到需要加强的作答方式。
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                {questionTypes.map((row) => (
+                  <div
+                    key={row.type}
+                    className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-950/40"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                        {row.label}
+                      </span>
+                      <span className="text-sm font-bold tabular-nums text-slate-900 dark:text-slate-100">
+                        {formatPercent(row.accuracy)}
+                      </span>
+                    </div>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-800">
+                      <div
+                        className="h-full rounded-full bg-emerald-500"
+                        style={{ width: `${Math.min(100, Math.max(0, row.accuracy))}%` }}
+                      />
+                    </div>
+                    <div className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                      作答 {row.attempts} 次 · 答对 {row.correct} 题
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </section>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
