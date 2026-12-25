@@ -273,7 +273,7 @@ export function AiInterviewPage() {
           {/* Resume */}
           <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-100 text-xs font-bold text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-100 text-xs font-bold text-sky-700 dark:bg-sky-950 dark:text-sky-300">
                 1
               </span>
               <h2 className="text-lg font-bold">简历</h2>
@@ -293,7 +293,7 @@ export function AiInterviewPage() {
                 type="button"
                 disabled={uploading}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-3.5 py-2 text-sm font-medium text-violet-700 transition hover:border-violet-400 disabled:opacity-50 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-300"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:border-sky-400 hover:bg-sky-50 hover:text-sky-700 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-950/40 dark:text-slate-200 dark:hover:border-sky-800 dark:hover:bg-sky-950/30 dark:hover:text-sky-300"
               >
                 <Icon name="upload" size={16} />
                 {uploading ? '解析简历中…' : '上传简历文件'}
@@ -317,7 +317,7 @@ export function AiInterviewPage() {
                   value={pasteTitle}
                   onChange={(event) => setPasteTitle(event.target.value)}
                   placeholder="简历标题"
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-violet-400 dark:border-slate-700 dark:bg-slate-900"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-sky-400 dark:border-slate-700 dark:bg-slate-900"
                 />
                 <textarea
                   aria-label="粘贴简历文本"
@@ -325,7 +325,7 @@ export function AiInterviewPage() {
                   onChange={(event) => setPasteText(event.target.value)}
                   rows={6}
                   placeholder="粘贴工作经历、项目、技能与教育背景（至少 20 字）…"
-                  className="w-full resize-y rounded-lg border border-slate-200 bg-white p-2.5 text-xs leading-relaxed outline-none focus:border-violet-400 dark:border-slate-700 dark:bg-slate-900"
+                  className="w-full resize-y rounded-lg border border-slate-200 bg-white p-2.5 text-xs leading-relaxed outline-none focus:border-sky-400 dark:border-slate-700 dark:bg-slate-900"
                 />
                 <button
                   type="button"
@@ -361,8 +361,8 @@ export function AiInterviewPage() {
                           aria-pressed={active}
                           className={`min-w-0 flex-1 rounded-lg border px-3 py-2 text-left transition ${
                             active
-                              ? 'border-violet-400 bg-violet-50 dark:border-violet-700 dark:bg-violet-950/30'
-                              : 'border-slate-200 bg-white hover:border-violet-300 dark:border-slate-800 dark:bg-slate-950/30'
+                              ? 'border-sky-400 bg-sky-50 dark:border-sky-700 dark:bg-sky-950/30'
+                              : 'border-slate-200 bg-white hover:border-sky-300 dark:border-slate-800 dark:bg-slate-950/30'
                           }`}
                         >
                           <div className="flex items-center gap-2">
@@ -487,7 +487,7 @@ export function AiInterviewPage() {
                 type="button"
                 disabled={!selectedResumeId || busy}
                 onClick={handleDiagnose}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium transition hover:border-violet-400 hover:text-violet-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:hover:text-violet-300"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium transition hover:border-sky-400 hover:text-sky-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:hover:text-sky-300"
               >
                 <Icon name="compass" size={15} />
                 {diagnoseMutation.isPending ? 'AI 诊断中…' : '诊断简历'}
