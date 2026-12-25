@@ -363,14 +363,14 @@ export function KnowledgeGraph({
 
   return (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-4 py-3.5 dark:border-slate-800">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
-              <Icon name="network" size={17} />
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+              <Icon name="network" size={18} />
             </span>
             <div>
-              <h2 className="text-base font-semibold">知识图谱</h2>
+              <h2 className="text-lg font-semibold">知识图谱</h2>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                 {graph
                   ? `${graph.stats.nodes} 个节点 · ${graph.stats.edges} 条关联${
@@ -381,25 +381,25 @@ export function KnowledgeGraph({
             </div>
           </div>
         </div>
-        <label className="relative w-full sm:w-56">
+        <label className="relative w-full sm:w-64">
           <span className="sr-only">搜索图谱节点</span>
           <Icon
             name="search"
-            size={14}
-            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+            size={15}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
           />
           <input
             aria-label="搜索图谱节点"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="搜索节点标题、标签…"
-            className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-2.5 text-xs outline-none transition focus:border-sky-500 dark:border-slate-700 dark:bg-slate-950"
+            className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm outline-none transition focus:border-sky-500 dark:border-slate-700 dark:bg-slate-950"
           />
         </label>
       </div>
 
       {graph && typesWithCounts.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-100 px-4 py-2.5 dark:border-slate-800">
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-100 px-5 py-3 dark:border-slate-800">
           {typesWithCounts.map((type) => {
             const meta = NODE_TYPE_META[type]
             const active = !hiddenTypes.has(type)
@@ -409,7 +409,7 @@ export function KnowledgeGraph({
                 type="button"
                 aria-pressed={active}
                 onClick={() => toggleType(type)}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${
                   active
                     ? 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
                     : 'border-dashed border-slate-200 text-slate-400 opacity-60 dark:border-slate-700 dark:text-slate-500'
@@ -430,7 +430,7 @@ export function KnowledgeGraph({
             <button
               type="button"
               onClick={() => setHiddenTypes(new Set())}
-              className="ml-auto text-[11px] text-sky-600 hover:underline dark:text-sky-400"
+              className="ml-auto text-xs text-sky-600 hover:underline dark:text-sky-400"
             >
               显示全部类型
             </button>
@@ -631,7 +631,7 @@ export function KnowledgeGraph({
               aria-label="放大图谱"
               title="放大"
               onClick={() => zoomCenter(1.25)}
-              className="flex h-7 w-7 items-center justify-center rounded-md text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-base text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               +
             </button>
@@ -640,14 +640,14 @@ export function KnowledgeGraph({
               aria-label="缩小图谱"
               title="缩小"
               onClick={() => zoomCenter(0.8)}
-              className="flex h-7 w-7 items-center justify-center rounded-md text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-base text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               −
             </button>
             <button
               type="button"
               onClick={fitView}
-              className="h-7 rounded-md px-2 text-[11px] text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="h-8 rounded-lg px-2.5 text-xs text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               适应
             </button>

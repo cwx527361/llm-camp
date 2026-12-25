@@ -18,7 +18,7 @@
 
 .kg-canvas {
   position: relative;
-  height: clamp(460px, 56vh, 680px);
+  height: clamp(440px, calc(100vh - 510px), 640px);
   overflow: hidden;
   background-color: var(--kg-bg);
   background-image: radial-gradient(circle, var(--kg-dot) 1px, transparent 1px);
