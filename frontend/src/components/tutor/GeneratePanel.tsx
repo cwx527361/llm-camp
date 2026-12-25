@@ -40,19 +40,27 @@ export function GeneratePanel({
 
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="text-lg font-semibold">生成变式题</h2>
-        <p className="mt-1 text-sm text-slate-500">
-          AI 会基于所选单元与已有题目生成变式题，结果先进入草稿箱，需要你核对后才进入题库草稿。
-        </p>
-        <div className="mt-4 grid gap-3 md:grid-cols-3">
-          <label className="block text-sm md:col-span-1">
-            <span className="text-xs text-slate-500">单元</span>
+      <section className="tutor-card">
+        <div className="tutor-card-head">
+          <div>
+            <h2 className="tutor-card-title">生成变式题</h2>
+            <p className="tutor-card-desc">
+              AI 会基于所选单元与已有题目生成变式题，结果先进入草稿箱，需要你核对后才进入题库草稿。
+            </p>
+          </div>
+          <span className="tutor-pill">
+            <span className="tutor-pill-dot is-brand" />
+            AI 出题
+          </span>
+        </div>
+        <div className="tutor-form-grid mt-4">
+          <label className="tutor-field">
+            <span className="tutor-label">单元</span>
             <select
               aria-label="出题单元"
               value={effectiveUnitId}
               onChange={(event) => setUnitId(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-950"
+              className="tutor-input"
             >
               {units.map((unit) => (
                 <option key={unit.id} value={unit.id}>
@@ -61,8 +69,8 @@ export function GeneratePanel({
               ))}
             </select>
           </label>
-          <label className="block text-sm">
-            <span className="text-xs text-slate-500">题目数量</span>
+          <label className="tutor-field">
+            <span className="tutor-label">题目数量</span>
             <input
               type="number"
               min={1}
@@ -72,16 +80,16 @@ export function GeneratePanel({
               onChange={(event) =>
                 setCount(Math.min(10, Math.max(1, Number(event.target.value) || 1)))
               }
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+              className="tutor-input"
             />
           </label>
-          <label className="block text-sm">
-            <span className="text-xs text-slate-500">难度（1-5）</span>
+          <label className="tutor-field">
+            <span className="tutor-label">难度（1-5）</span>
             <select
               aria-label="难度"
               value={difficulty}
               onChange={(event) => setDifficulty(Number(event.target.value))}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+              className="tutor-input"
             >
               {[1, 2, 3, 4, 5].map((value) => (
                 <option key={value} value={value}>
@@ -91,19 +99,19 @@ export function GeneratePanel({
             </select>
           </label>
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
+        <div className="tutor-actions mt-4">
           <button
             type="button"
             disabled={loading || !effectiveUnitId}
             onClick={() => void generate()}
-            className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:opacity-50"
+            className="tutor-btn tutor-btn-primary"
           >
             {loading ? '生成中…（本地模型可能需要一些时间）' : '生成变式题'}
           </button>
-          <span className="text-xs text-slate-500">AI 生成 · 请核对，不会直接写入 verified 题库</span>
+          <span className="tutor-note">AI 生成 · 请核对，不会直接写入 verified 题库</span>
         </div>
         {error && (
-          <div className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-200">
+          <div className="tutor-alert tutor-alert-danger mt-3" role="alert">
             {error}
           </div>
         )}
@@ -111,31 +119,28 @@ export function GeneratePanel({
 
       {drafts.length > 0 && (
         <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="font-semibold">本次生成的草稿（{drafts.length}）</h3>
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="tutor-section-title">本次生成的草稿（{drafts.length}）</h3>
             <button
               type="button"
               onClick={onOpenDrafts}
-              className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+              className="tutor-btn tutor-btn-secondary tutor-btn-sm"
             >
               去草稿箱审核 →
             </button>
           </div>
           {drafts.map((draft) => (
-            <div
-              key={draft.id}
-              className="rounded-xl border border-slate-200 bg-white p-4 text-sm dark:border-slate-800 dark:bg-slate-900"
-            >
-              <div className="flex items-center gap-2 text-xs text-slate-500">
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 dark:bg-slate-800">
+            <article key={draft.id} className="tutor-card tutor-card-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="tutor-chip">
                   {TYPE_LABELS[draft.payload.type] ?? draft.payload.type}
                 </span>
-                <span>难度 {draft.payload.difficulty}</span>
-                <span>{formatDate(draft.created_at)}</span>
-                <span className="ml-auto text-amber-600">{draft.notice}</span>
+                <span className="tutor-chip">难度 {draft.payload.difficulty}</span>
+                <span className="tutor-note">{formatDate(draft.created_at)}</span>
+                <span className="tutor-notice ml-auto">{draft.notice}</span>
               </div>
-              <p className="mt-2 whitespace-pre-wrap">{draft.payload.stem_md}</p>
-            </div>
+              <p className="tutor-draft-stem mt-3">{draft.payload.stem_md}</p>
+            </article>
           ))}
         </section>
       )}

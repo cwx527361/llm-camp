@@ -38,18 +38,26 @@ export function GradeOralPanel() {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="text-lg font-semibold">口述批改</h2>
-        <p className="mt-1 text-sm text-slate-500">
-          输入你的口述文字稿，AI 会对照标准要点与 rubric 分维度评分；结果仅供参考，仍可保留自己的自评。
-        </p>
-        <label className="mt-4 block text-sm">
-          <span className="text-xs text-slate-500">选择口述题</span>
+      <section className="tutor-card">
+        <div className="tutor-card-head">
+          <div>
+            <h2 className="tutor-card-title">口述批改</h2>
+            <p className="tutor-card-desc">
+              输入你的口述文字稿，AI 会对照标准要点与 rubric 分维度评分；结果仅供参考，仍可保留自己的自评。
+            </p>
+          </div>
+          <span className="tutor-pill">
+            <span className="tutor-pill-dot is-brand" />
+            rubric 评分
+          </span>
+        </div>
+        <label className="tutor-field mt-4">
+          <span className="tutor-label">选择口述题</span>
           <select
             aria-label="口述题"
             value={effectiveId}
             onChange={(event) => setQuestionId(event.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+            className="tutor-input"
           >
             {questions.map((question) => (
               <option key={question.id} value={question.id}>
@@ -59,79 +67,80 @@ export function GradeOralPanel() {
           </select>
         </label>
         {current && (
-          <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-800/50">
-            <Markdown>{current.stem_md}</Markdown>
+          <div className="tutor-question-box mt-3">
+            <Markdown className="tutor-markdown">{current.stem_md}</Markdown>
           </div>
         )}
-        <label className="mt-3 block text-sm">
-          <span className="text-xs text-slate-500">你的回答</span>
+        <label className="tutor-field mt-3">
+          <span className="tutor-label">你的回答</span>
           <textarea
             aria-label="口述回答"
             value={answer}
             onChange={(event) => setAnswer(event.target.value)}
             rows={5}
             placeholder="用自己的话讲清楚这个问题…"
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-950"
+            className="tutor-input tutor-textarea"
           />
         </label>
-        <div className="mt-3 flex flex-wrap items-center gap-3">
+        <div className="tutor-actions mt-3">
           <button
             type="button"
             disabled={loading || !answer.trim() || !effectiveId}
             onClick={() => void grade()}
-            className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:opacity-50"
+            className="tutor-btn tutor-btn-primary"
           >
             {loading ? '批改中…（本地模型可能需要一些时间）' : 'AI 批改'}
           </button>
-          <span className="text-xs text-slate-500">AI 生成 · 请核对</span>
+          <span className="tutor-note">AI 生成 · 请核对</span>
         </div>
         {error && (
-          <div className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-200">
+          <div className="tutor-alert tutor-alert-danger mt-3" role="alert">
             {error}
           </div>
         )}
       </section>
 
       {result && (
-        <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-lg font-semibold">
-              总分 {result.total_score} / {result.max_score}{' '}
+        <section className="tutor-card">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h3 className="tutor-card-title">
+                总分 {result.total_score} / {result.max_score}
+              </h3>
+            </div>
+            <div className="flex items-center gap-2">
               <span
-                className={`ml-2 rounded-full px-2 py-0.5 text-xs font-normal ${
-                  result.passed
-                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
-                    : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200'
+                className={`tutor-chip ${
+                  result.passed ? 'tutor-chip-success' : 'tutor-chip-amber'
                 }`}
               >
                 {result.passed ? '通过' : '建议再练'}
               </span>
-            </h3>
-            <span className="text-xs text-amber-600">{result.notice}</span>
+              <span className="tutor-notice">{result.notice}</span>
+            </div>
           </div>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             {result.dimensions.map((dimension) => (
-              <div
-                key={dimension.dimension}
-                className="rounded-lg border border-slate-200 p-3 text-sm dark:border-slate-700"
-              >
-                <div className="flex justify-between font-medium">
+              <div key={dimension.dimension} className="tutor-dim-card">
+                <div className="flex justify-between gap-2 text-[12.5px] font-medium">
                   <span>{dimension.dimension}</span>
-                  <span>
+                  <span className="tutor-mono">
                     {dimension.score}/{dimension.max_score}
                   </span>
                 </div>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                <div className="tutor-progress mt-2">
                   <div
-                    className="h-full rounded-full bg-sky-500"
+                    className="tutor-progress-bar"
                     style={{
                       width: `${Math.min(100, (dimension.score / dimension.max_score) * 100)}%`,
                     }}
                   />
                 </div>
                 {dimension.comment && (
-                  <p className="mt-2 text-xs text-slate-500">{dimension.comment}</p>
+                  <p className="mt-2 text-xs leading-relaxed text-[var(--tutor-muted)]">
+                    {dimension.comment}
+                  </p>
                 )}
               </div>
             ))}
@@ -139,44 +148,40 @@ export function GradeOralPanel() {
 
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <div>
-              <div className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-                命中的要点
-              </div>
-              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
+              <div className="tutor-points-title is-hit">命中的要点</div>
+              <ul className="tutor-points-list">
                 {result.hit_points.length ? (
                   result.hit_points.map((point) => <li key={point}>{point}</li>)
                 ) : (
-                  <li className="list-none text-slate-400">暂无</li>
+                  <li className="tutor-points-empty">暂无</li>
                 )}
               </ul>
             </div>
             <div>
-              <div className="text-sm font-semibold text-amber-700 dark:text-amber-300">
-                缺失的要点
-              </div>
-              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
+              <div className="tutor-points-title is-miss">缺失的要点</div>
+              <ul className="tutor-points-list">
                 {result.missing_points.length ? (
                   result.missing_points.map((point) => <li key={point}>{point}</li>)
                 ) : (
-                  <li className="list-none text-slate-400">暂无</li>
+                  <li className="tutor-points-empty">暂无</li>
                 )}
               </ul>
             </div>
           </div>
 
           {result.improved_answer && (
-            <div className="mt-4 rounded-lg bg-slate-50 p-4 text-sm dark:bg-slate-800/50">
-              <div className="font-semibold">改进后的参考答案</div>
+            <div className="tutor-inset mt-4">
+              <div className="tutor-inset-title">改进后的参考答案</div>
               <div className="mt-1">
-                <Markdown>{result.improved_answer}</Markdown>
+                <Markdown className="tutor-markdown">{result.improved_answer}</Markdown>
               </div>
             </div>
           )}
 
           {result.follow_up_questions.length > 0 && (
             <div className="mt-4">
-              <div className="text-sm font-semibold">可能被追问</div>
-              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
+              <div className="tutor-points-title">可能被追问</div>
+              <ul className="tutor-points-list">
                 {result.follow_up_questions.map((question) => (
                   <li key={question}>{question}</li>
                 ))}

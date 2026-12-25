@@ -12,9 +12,9 @@ const STATUS_LABELS: Record<string, string> = {
 }
 
 const STATUS_STYLE: Record<string, string> = {
-  draft: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200',
-  accepted: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
-  discarded: 'bg-slate-100 text-slate-500 dark:bg-slate-800',
+  draft: 'tutor-chip tutor-chip-amber',
+  accepted: 'tutor-chip tutor-chip-success',
+  discarded: 'tutor-chip tutor-chip-muted',
 }
 
 function answerPreview(payload: GeneratedQuestionPayload): string {
@@ -40,10 +40,10 @@ export function DraftsPanel() {
     queryFn: () => apiGet('/api/tutor/drafts'),
   })
 
-  if (isLoading) return <div className="p-4 text-sm text-slate-500">正在加载草稿箱…</div>
+  if (isLoading) return <div className="tutor-empty-panel">正在加载草稿箱…</div>
   if (queryError || !data) {
     return (
-      <div className="p-4 text-sm text-red-600 dark:text-red-400">
+      <div className="tutor-alert tutor-alert-danger">
         加载失败：{queryError instanceof Error ? queryError.message : '未知错误'}
       </div>
     )
@@ -118,14 +118,14 @@ export function DraftsPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">AI 题目草稿箱</h2>
-          <p className="mt-1 text-sm text-slate-500">
+          <h2 className="tutor-card-title">AI 题目草稿箱</h2>
+          <p className="tutor-card-desc">
             AI 生成 · 请核对。草稿不会直接进入 verified 题库；采纳后以 draft 状态进入题库。
           </p>
         </div>
-        <div className="flex gap-1 rounded-lg border border-slate-200 p-0.5 text-xs dark:border-slate-800">
+        <div className="tutor-segmented" role="group" aria-label="草稿状态筛选">
           {[
             ['draft', '待审核'],
             ['accepted', '已采纳'],
@@ -135,12 +135,9 @@ export function DraftsPanel() {
             <button
               key={value}
               type="button"
+              aria-pressed={filter === value}
               onClick={() => setFilter(value)}
-              className={`rounded px-2.5 py-1 ${
-                filter === value
-                  ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-                  : 'hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
+              className="tutor-seg-btn"
             >
               {label}
             </button>
@@ -149,18 +146,18 @@ export function DraftsPanel() {
       </div>
 
       {error && (
-        <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-200">
+        <div className="tutor-alert tutor-alert-danger" role="alert">
           {error}
         </div>
       )}
       {message && (
-        <div className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+        <div className="tutor-alert tutor-alert-success" role="status">
           {message}
         </div>
       )}
 
       {drafts.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-slate-700">
+        <div className="tutor-empty-panel">
           {filter === 'draft'
             ? '没有待审核草稿。去「出题」让 AI 生成一组变式题吧。'
             : '这个筛选条件下没有草稿。'}
@@ -170,23 +167,18 @@ export function DraftsPanel() {
           const payload = draft.payload
           const editing = editingId === draft.id
           return (
-            <section
-              key={draft.id}
-              className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
-            >
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+            <section key={draft.id} className="tutor-card tutor-card-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="tutor-chip">
                   {TYPE_LABELS[payload.type] ?? payload.type}
                 </span>
-                <span>难度 {payload.difficulty}/5</span>
-                <span>单元 {draft.unit_id}</span>
-                <span>{formatDate(draft.created_at)}</span>
-                <span
-                  className={`rounded-full px-2 py-0.5 ${STATUS_STYLE[draft.status] ?? STATUS_STYLE.draft}`}
-                >
+                <span className="tutor-chip">难度 {payload.difficulty}/5</span>
+                <span className="tutor-note">单元 {draft.unit_id}</span>
+                <span className="tutor-note">{formatDate(draft.created_at)}</span>
+                <span className={STATUS_STYLE[draft.status] ?? STATUS_STYLE.draft}>
                   {STATUS_LABELS[draft.status] ?? draft.status}
                 </span>
-                <span className="ml-auto text-amber-600">{draft.notice}</span>
+                <span className="tutor-notice ml-auto">{draft.notice}</span>
               </div>
 
               {editing ? (
@@ -196,68 +188,64 @@ export function DraftsPanel() {
                     value={editText}
                     onChange={(event) => setEditText(event.target.value)}
                     rows={16}
-                    className="w-full rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono text-xs outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-950"
+                    className="tutor-input tutor-codearea"
                   />
                   <div className="flex gap-2">
                     <button
                       type="button"
                       disabled={busyId === draft.id}
                       onClick={() => void saveEdit(draft.id)}
-                      className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs text-white disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900"
+                      className="tutor-btn tutor-btn-primary tutor-btn-sm"
                     >
                       {busyId === draft.id ? '保存中…' : '保存草稿'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setEditingId(null)}
-                      className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs dark:border-slate-700"
+                      className="tutor-btn tutor-btn-secondary tutor-btn-sm"
                     >
                       取消
                     </button>
                   </div>
                 </div>
               ) : (
-                <div className="mt-3 space-y-2 text-sm">
-                  <Markdown>{payload.stem_md}</Markdown>
+                <div className="mt-3 space-y-2 text-[13px]">
+                  <Markdown className="tutor-markdown">{payload.stem_md}</Markdown>
                   {payload.options && payload.options.length > 0 && (
-                    <ol className="list-inside list-decimal space-y-0.5 text-slate-600 dark:text-slate-300">
+                    <ol className="tutor-options-list">
                       {payload.options.map((option, index) => (
                         <li key={index}>{option}</li>
                       ))}
                     </ol>
                   )}
                   {payload.template && (
-                    <div className="rounded bg-slate-50 px-2 py-1 font-mono text-xs dark:bg-slate-800">
-                      模板：{payload.template}
-                    </div>
+                    <div className="tutor-inset tutor-mono text-xs">模板：{payload.template}</div>
                   )}
                   {answerPreview(payload) && (
-                    <div className="text-xs text-slate-500">答案：{answerPreview(payload)}</div>
+                    <div className="tutor-note">答案：{answerPreview(payload)}</div>
                   )}
                   {payload.answers && payload.answers.length > 0 && (
-                    <div className="text-xs text-slate-500">填空答案：{payload.answers.join(' / ')}</div>
+                    <div className="tutor-note">填空答案：{payload.answers.join(' / ')}</div>
                   )}
                   {payload.key_points && payload.key_points.length > 0 && (
-                    <div className="text-xs text-slate-500">
-                      要点：{payload.key_points.join('；')}
-                    </div>
+                    <div className="tutor-note">要点：{payload.key_points.join('；')}</div>
                   )}
                   {payload.explanation_md && (
-                    <div className="rounded-lg bg-slate-50 p-2 text-xs dark:bg-slate-800/50">
-                      <Markdown>{payload.explanation_md}</Markdown>
+                    <div className="tutor-inset">
+                      <Markdown className="tutor-markdown">{payload.explanation_md}</Markdown>
                     </div>
                   )}
                   {payload.tags && payload.tags.length > 0 && (
-                    <div className="flex flex-wrap gap-1 text-[11px] text-slate-500">
+                    <div className="flex flex-wrap gap-1">
                       {payload.tags.map((tag) => (
-                        <span key={tag} className="rounded-full bg-slate-100 px-1.5 py-0.5 dark:bg-slate-800">
+                        <span key={tag} className="tutor-chip">
                           #{tag}
                         </span>
                       ))}
                     </div>
                   )}
                   {draft.question_id && (
-                    <div className="text-xs text-emerald-700 dark:text-emerald-300">
+                    <div className="tutor-note text-[var(--tutor-success)]">
                       已采纳为题目：{draft.question_id}
                     </div>
                   )}
@@ -265,11 +253,11 @@ export function DraftsPanel() {
               )}
 
               {draft.status === 'draft' && !editing && (
-                <div className="mt-4 flex flex-wrap gap-2">
+                <div className="tutor-actions mt-4">
                   <button
                     type="button"
                     onClick={() => startEdit(draft)}
-                    className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                    className="tutor-btn tutor-btn-secondary tutor-btn-sm"
                   >
                     编辑
                   </button>
@@ -277,7 +265,7 @@ export function DraftsPanel() {
                     type="button"
                     disabled={busyId === draft.id}
                     onClick={() => void accept(draft.id)}
-                    className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-50"
+                    className="tutor-btn tutor-btn-primary tutor-btn-sm"
                   >
                     {busyId === draft.id ? '处理中…' : '采纳为题库草稿'}
                   </button>
@@ -285,7 +273,7 @@ export function DraftsPanel() {
                     type="button"
                     disabled={busyId === draft.id}
                     onClick={() => void discard(draft.id)}
-                    className="rounded-lg border border-red-300 px-3 py-1.5 text-xs text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950"
+                    className="tutor-btn tutor-btn-danger tutor-btn-sm"
                   >
                     丢弃
                   </button>
