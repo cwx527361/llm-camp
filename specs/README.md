@@ -20,6 +20,7 @@
 | 019 | unified-icons（全站统一自绘 SVG 图标系统） | Implemented | M1 产品化 |
 | 020 | navigation-layout（侧栏分组折叠与整体布局刷新） | Implemented | M1 产品化 |
 | 021 | resources-redesign（资源库界面统一与卡片美化） | Implemented | M1 产品化 |
+| 022 | interview-layout（模拟面试主页排版优化：两栏工作区 + 推荐模式） | Implemented | M3 产品化 |
 
 约定：
 - 每个特性目录：`spec.md`（做什么/为什么 + 验收标准）、`plan.md`（怎么做）、`tasks.md`。
