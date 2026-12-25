@@ -260,25 +260,21 @@ export function InterviewPage() {
       </header>
 
       {/* AI interviewer banner */}
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-violet-600 via-indigo-600 to-sky-600 p-5 text-white shadow-sm sm:p-6">
-        <div className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-white/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-20 left-1/3 h-44 w-44 rounded-full bg-fuchsia-300/20 blur-3xl" />
+      <section className="relative overflow-hidden rounded-2xl border border-violet-200 bg-gradient-to-r from-violet-50 via-white to-sky-50 p-5 sm:p-6 dark:border-violet-900 dark:from-slate-900 dark:via-slate-900 dark:to-sky-950/30">
+        <div className="pointer-events-none absolute -right-10 -top-16 h-44 w-44 rounded-full bg-violet-200/30 blur-3xl dark:bg-violet-900/15" />
         <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-white ring-1 ring-white/25">
-              <Icon name="bot" size={25} />
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+              <Icon name="bot" size={23} />
             </span>
             <div>
-              <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-violet-100">
-                AI INTERVIEWER
-                <span className="rounded-full bg-white/15 px-2 py-0.5 font-medium normal-case tracking-normal text-white">
-                  简历 × 公司 × JD
-                </span>
+              <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-violet-600 dark:text-violet-400">
+                AI INTERVIEWER · 简历 × 公司 × JD
               </div>
-              <h2 className="mt-1.5 text-lg font-bold tracking-tight">
+              <h2 className="mt-1 text-base font-bold text-slate-900 dark:text-slate-100">
                 上传简历，让 AI 考官按你的目标岗位出题
               </h2>
-              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-violet-100">
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                 简历诊断与改写建议 · 联网搜索面经线索 · 个性化出题 · 大模型逐题评分与追问 · 复盘报告。
                 支持 PDF / DOCX / TXT / Markdown 或直接粘贴文本。
               </p>
@@ -286,7 +282,7 @@ export function InterviewPage() {
           </div>
           <Link
             to="/interview/ai"
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-violet-700 shadow-sm transition hover:bg-violet-50"
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-500"
           >
             上传简历 · 定制 AI 面试
             <span aria-hidden="true">→</span>
