@@ -51,12 +51,38 @@ const ADVANCED_NAV: NavItem[] = [
   { to: '/frontier', label: '前沿雷达', icon: 'sparkles' },
 ]
 
-const primaryLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition ${
+const SETTINGS_NAV: NavItem = { to: '/settings', label: '设置', icon: 'settings' }
+
+function sidebarLinkClass(isActive: boolean) {
+  return `group flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium transition ${
     isActive
-      ? 'bg-slate-900 text-white shadow-sm dark:bg-slate-100 dark:text-slate-900'
-      : 'text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
+      ? 'bg-gradient-to-r from-sky-50 via-white to-violet-50 text-slate-900 shadow-sm ring-1 ring-sky-200/70 dark:from-sky-950/40 dark:via-slate-900 dark:to-violet-950/40 dark:text-slate-100 dark:ring-sky-900/60'
+      : 'text-slate-600 hover:bg-white/80 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100'
   }`
+}
+
+function navIconClass(active: boolean) {
+  return `flex h-6 w-6 shrink-0 items-center justify-center rounded-lg transition ${
+    active
+      ? 'bg-white text-sky-600 shadow-sm dark:bg-slate-800 dark:text-sky-300'
+      : 'text-slate-400 group-hover:text-slate-600 dark:text-slate-500 dark:group-hover:text-slate-300'
+  }`
+}
+
+function SideLink({ item }: { item: NavItem }) {
+  return (
+    <NavLink to={item.to} end={item.end} className={({ isActive }) => sidebarLinkClass(isActive)}>
+      {({ isActive }) => (
+        <>
+          <span className={navIconClass(isActive)}>
+            <Icon name={item.icon} size={15} />
+          </span>
+          <span>{item.label}</span>
+        </>
+      )}
+    </NavLink>
+  )
+}
 
 function NavGroup({
   label,
@@ -84,13 +110,15 @@ function NavGroup({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition ${
+        className={`group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium transition ${
           hasActive
-            ? 'text-slate-900 dark:text-slate-100'
-            : 'text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
+            ? 'bg-white/80 text-slate-900 shadow-sm ring-1 ring-slate-200/70 dark:bg-slate-900/60 dark:text-slate-100 dark:ring-slate-800'
+            : 'text-slate-600 hover:bg-white/80 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100'
         }`}
       >
-        <Icon name={icon} size={17} />
+        <span className={navIconClass(hasActive)}>
+          <Icon name={icon} size={15} />
+        </span>
         <span>{label}</span>
         <Icon
           name="chevron-down"
@@ -99,7 +127,7 @@ function NavGroup({
         />
       </button>
       {open && (
-        <div className="ml-4 mt-0.5 space-y-0.5 border-l border-slate-200 pl-2.5 dark:border-slate-800">
+        <div className="ml-5 mt-1 space-y-0.5 border-l border-slate-200/80 pl-2.5 dark:border-slate-800">
           {items.map((item) => (
             <NavLink
               key={item.to}
@@ -108,12 +136,12 @@ function NavGroup({
               className={({ isActive }) =>
                 `flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition ${
                   isActive
-                    ? 'bg-sky-50 font-medium text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'
-                    : 'text-slate-500 hover:bg-white hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200'
+                    ? 'bg-sky-50/80 font-medium text-sky-700 dark:bg-sky-950/40 dark:text-sky-300'
+                    : 'text-slate-500 hover:bg-white/80 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-200'
                 }`
               }
             >
-              <Icon name={item.icon} size={15} />
+              <Icon name={item.icon} size={14} />
               {item.label}
             </NavLink>
           ))}
@@ -149,50 +177,46 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col overflow-y-auto border-r border-slate-200/80 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-900/60">
-        <Link to="/" aria-label="LLM Camp 首页" className="flex items-center gap-2.5 px-1 py-1">
+      <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col overflow-y-auto border-r border-slate-200/70 bg-gradient-to-b from-white via-sky-50/40 to-violet-50/50 p-4 dark:border-slate-800/80 dark:from-slate-950 dark:via-slate-950 dark:to-violet-950/20">
+        <Link
+          to="/"
+          aria-label="LLM Camp 首页"
+          className="group flex items-center gap-3 rounded-2xl px-1.5 py-2 transition hover:bg-white/70 dark:hover:bg-slate-900/60"
+        >
           <img
             src="/logo-mark.svg"
             alt=""
-            className="h-10 w-10 shrink-0 rounded-[11px] shadow-sm"
+            className="h-10 w-10 shrink-0 rounded-[11px] ring-1 ring-slate-900/5 dark:ring-white/10"
           />
           <div className="min-w-0">
-            <div className="truncate text-[17px] font-extrabold leading-tight tracking-tight">
-              LLM Camp
+            <div className="truncate text-[17px] font-extrabold leading-tight tracking-tight text-slate-900 dark:text-slate-100">
+              <span className="sr-only">LLM Camp</span>
+              <span aria-hidden="true">
+                LLM{' '}
+                <span className="bg-gradient-to-r from-sky-600 to-violet-600 bg-clip-text text-transparent dark:from-sky-300 dark:to-violet-300">
+                  Camp
+                </span>
+              </span>
             </div>
-            <div className="truncate text-[10px] text-slate-500">个人学习空间 · 知识沉淀</div>
+            <div className="mt-0.5 truncate text-[10px] font-medium tracking-wide text-slate-400 dark:text-slate-500">
+              个人学习空间 · 知识沉淀
+            </div>
           </div>
         </Link>
 
         <nav aria-label="主导航" className="mt-5 flex flex-col gap-0.5">
-          <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+          <div className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400/90 dark:text-slate-500">
             工作台
           </div>
           {PRIMARY_NAV.slice(0, 4).map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={primaryLinkClass}
-            >
-              <Icon name={item.icon} size={17} />
-              {item.label}
-            </NavLink>
+            <SideLink key={item.to} item={item} />
           ))}
-          <div className="mx-2 my-2 h-px bg-slate-200 dark:bg-slate-800" />
+          <div className="mx-2 my-2 h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent dark:via-slate-800" />
           {PRIMARY_NAV.slice(4).map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={primaryLinkClass}
-            >
-              <Icon name={item.icon} size={17} />
-              {item.label}
-            </NavLink>
+            <SideLink key={item.to} item={item} />
           ))}
-          <div className="mx-2 my-2 h-px bg-slate-200 dark:bg-slate-800" />
-          <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+          <div className="mx-2 my-2 h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent dark:via-slate-800" />
+          <div className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400/90 dark:text-slate-500">
             学习工具
           </div>
           <NavGroup label="学习与复习" icon="layers" items={STUDY_NAV} pathname={location.pathname} />
@@ -200,29 +224,30 @@ export default function App() {
         </nav>
 
         <div className="mt-auto space-y-2 pt-5">
-          <NavLink to="/settings" className={primaryLinkClass}>
-            <Icon name="settings" size={17} />
-            设置
-          </NavLink>
+          <SideLink item={SETTINGS_NAV} />
           <button
             type="button"
             aria-label={dark ? '切到浅色' : '切到深色'}
             onClick={() => setDark((value) => !value)}
-            className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white/70 px-3 py-2 text-xs text-slate-500 transition hover:border-slate-300 hover:text-slate-700 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:text-slate-200"
+            className="flex w-full items-center justify-between rounded-xl border border-slate-200/80 bg-white/70 px-3 py-2 text-xs text-slate-500 shadow-sm backdrop-blur transition hover:border-sky-200 hover:text-sky-700 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400 dark:hover:border-sky-900 dark:hover:text-sky-300"
           >
             <span className="inline-flex items-center gap-2">
-              <Icon name={dark ? 'sun' : 'moon'} size={15} />
+              <span className="flex h-5 w-5 items-center justify-center rounded-md bg-slate-100/80 text-slate-500 dark:bg-slate-800 dark:text-slate-300">
+                <Icon name={dark ? 'sun' : 'moon'} size={13} />
+              </span>
               {dark ? '浅色模式' : '深色模式'}
             </span>
-            <span className="text-[10px] text-slate-400">切换</span>
+            <span className="rounded-md bg-slate-100/80 px-1.5 py-0.5 text-[10px] text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+              切换
+            </span>
           </button>
-          <div className="px-1 text-[11px] leading-relaxed text-slate-400">
+          <div className="px-1 text-[11px] leading-relaxed text-slate-400/90 dark:text-slate-500">
             数据保存在本机 data/，仅监听 127.0.0.1。
           </div>
         </div>
       </aside>
       <main className="min-w-0 flex-1">
-        <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-slate-200/80 bg-white/85 px-6 text-sm backdrop-blur dark:border-slate-800 dark:bg-slate-950/85">
+        <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-slate-200/70 bg-white/80 px-6 text-sm backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-950/80">
           <div className="flex items-center gap-2 text-slate-500">
             <Icon name="spark" size={15} className="text-sky-500" />
             <span className="font-medium text-slate-700 dark:text-slate-200">个人学习空间</span>
