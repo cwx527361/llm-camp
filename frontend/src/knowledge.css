@@ -64,3 +64,213 @@
     height: 460px;
   }
 }
+
+/* ── OpenWiki-style three-pane knowledge workspace ───────────────────── */
+
+.kg-workspace {
+  display: grid;
+  grid-template-columns: 232px minmax(340px, 0.94fr) minmax(0, 1.06fr);
+  height: clamp(600px, calc(100vh - 380px), 860px);
+  min-height: 600px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.dark .kg-workspace {
+  border-color: #1e293b;
+  background: #0f172a;
+}
+
+.kg-side {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-right: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+
+.dark .kg-side {
+  border-right-color: #1e293b;
+  background: #0f172a;
+}
+
+.kg-graph-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-right: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+
+.dark .kg-graph-pane {
+  border-right-color: #1e293b;
+  background: #0f172a;
+}
+
+.kg-reader-pane {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  background: #ffffff;
+  overscroll-behavior: contain;
+}
+
+.dark .kg-reader-pane {
+  background: #0f172a;
+}
+
+.kg-canvas-fluid {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+}
+
+.kg-reader-md.markdown-body {
+  font-size: 14px;
+  line-height: 1.78;
+  color: #334155;
+}
+
+.dark .kg-reader-md.markdown-body {
+  color: #cbd5e1;
+}
+
+.kg-reader-md.markdown-body > :first-child {
+  margin-top: 0;
+}
+
+.kg-reader-md.markdown-body h1 {
+  margin-top: 1.5rem;
+  margin-bottom: 0.6rem;
+  font-size: 1.3rem;
+  line-height: 1.4;
+}
+
+.kg-reader-md.markdown-body h2 {
+  margin-top: 1.6rem;
+  margin-bottom: 0.55rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 1.12rem;
+  line-height: 1.45;
+}
+
+.dark .kg-reader-md.markdown-body h2 {
+  border-bottom-color: #1e293b;
+}
+
+.kg-reader-md.markdown-body h3 {
+  margin-top: 1.25rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.98rem;
+  line-height: 1.5;
+}
+
+.kg-reader-md.markdown-body p {
+  margin: 0.65rem 0;
+}
+
+.kg-reader-md.markdown-body ul,
+.kg-reader-md.markdown-body ol {
+  margin: 0.65rem 0;
+  padding-left: 1.35rem;
+}
+
+.kg-reader-md.markdown-body code:not(pre code) {
+  border-radius: 5px;
+  background: #f1f5f9;
+  padding: 0.1rem 0.35rem;
+  font-size: 0.86em;
+}
+
+.dark .kg-reader-md.markdown-body code:not(pre code) {
+  background: #1e293b;
+}
+
+.kg-reader-md.markdown-body pre {
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+.kg-reader-md.markdown-body blockquote {
+  margin: 0.8rem 0;
+  border-left-color: #cbd5e1;
+  color: #64748b;
+}
+
+.dark .kg-reader-md.markdown-body blockquote {
+  border-left-color: #475569;
+  color: #94a3b8;
+}
+
+@media (max-width: 1279px) {
+  .kg-workspace {
+    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-rows: 560px 520px;
+    height: auto;
+  }
+
+  .kg-side {
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .dark .kg-side {
+    border-bottom-color: #1e293b;
+  }
+
+  .kg-graph-pane {
+    border-right: 0;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .dark .kg-graph-pane {
+    border-bottom-color: #1e293b;
+  }
+
+  .kg-reader-pane {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .kg-workspace {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+  }
+
+  .kg-side {
+    max-height: 248px;
+    border-right: 0;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .dark .kg-side {
+    border-bottom-color: #1e293b;
+  }
+
+  .kg-graph-pane {
+    flex: 0 0 auto;
+    height: auto;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .dark .kg-graph-pane {
+    border-bottom-color: #1e293b;
+  }
+
+  .kg-canvas-fluid {
+    flex: none;
+    height: 460px;
+  }
+
+  .kg-reader-pane {
+    max-height: none;
+    overflow-y: visible;
+  }
+}

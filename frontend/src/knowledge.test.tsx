@@ -258,6 +258,38 @@ const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => 
   const url = new URL(String(input), 'http://localhost')
   const method = init?.method ?? 'GET'
   if (url.pathname === '/api/knowledge/graph' && method === 'GET') return json(makeGraph())
+  if (url.pathname === '/api/knowledge/preview' && method === 'GET') {
+    const nodeId = url.searchParams.get('node_id') ?? ''
+    const type = nodeId.split(':')[0]
+    if (type === 'unit') {
+      return json({
+        id: nodeId,
+        type: 'unit',
+        title: 'Softmax 与注意力分数',
+        summary: '数值稳定与温度',
+        content_md: '## 数学推导\n\n缩放点积注意力的完整推导与温度分析。',
+        tags: ['attention', 'softmax'],
+        meta: { track: 'principle', stage: 1, minutes: 35, difficulty: 3 },
+        route: '/units/attention-01-softmax',
+        external_url: null,
+        word_count: 128,
+        reading_minutes: 1,
+      })
+    }
+    return json({
+      id: nodeId,
+      type,
+      title: '未完成笔记',
+      summary: '有笔记引用了这个标题，但还没有同名笔记。',
+      content_md: '',
+      tags: [],
+      meta: { raw_title: '未完成笔记' },
+      route: null,
+      external_url: null,
+      word_count: 0,
+      reading_minutes: 0,
+    })
+  }
   if (url.pathname === '/api/knowledge/notes' && method === 'GET') {
     const q = (url.searchParams.get('q') ?? '').toLowerCase()
     const tag = url.searchParams.get('tag') ?? ''
@@ -395,12 +427,10 @@ describe('KnowledgePage', () => {
     await waitForSelectedTitle('未命名笔记')
     expect(screen.getByText('k-new00000001')).toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText('搜索笔记'), { target: { value: '注意力' } })
+    fireEvent.change(screen.getByLabelText('搜索知识索引'), { target: { value: '注意力' } })
     await waitFor(() => {
-      const searchCall = fetchMock.mock.calls.find(([url]) =>
-        String(url).includes('/api/knowledge/notes?q='),
-      )
-      expect(searchCall).toBeTruthy()
+      expect(screen.getByRole('button', { name: '注意力机制' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '未命名笔记' })).not.toBeInTheDocument()
     })
 
     fireEvent.click(screen.getByRole('button', { name: '删除笔记' }))
@@ -425,7 +455,7 @@ describe('KnowledgePage', () => {
     expect(screen.getByRole('button', { name: '个人笔记：Softmax 笔记' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '待创建：未完成笔记' })).toBeInTheDocument()
 
-    const unitFilter = screen.getByRole('button', { name: /^深度单元 \d+$/ })
+    const unitFilter = screen.getByRole('button', { name: '筛选知识类型：深度单元' })
     fireEvent.click(unitFilter)
     expect(
       screen.queryByRole('button', { name: '深度单元：Softmax 与注意力分数' }),
@@ -442,8 +472,9 @@ describe('KnowledgePage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Softmax 与注意力分数' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('关联关系')).toBeInTheDocument()
-    expect(screen.getByText(/包含题目/)).toBeInTheDocument()
+    expect(await screen.findByText('缩放点积注意力的完整推导与温度分析。')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '关联知识' })).toBeInTheDocument()
+    expect(screen.getByText('包含题目')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /打开原页面/ })).toHaveAttribute(
       'href',
       '/units/attention-01-softmax',

@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 from app.api.serializers import iso
 from app.db.models import KnowledgeLink, KnowledgeNote, Question, Unit, utcnow
 from app.services.frontier import FrontierError, load_entries
+from app.services.knowledge import KnowledgeNotFoundError
 from app.services.lessons import load_lessons
 
 NODE_TYPES = (
@@ -470,3 +471,226 @@ def build_knowledge_graph(db: Session, content_dir: Path) -> dict[str, Any]:
             graph.add_edge(source_id, ghost_id, "unresolved_link")
 
     return graph.finalize()
+
+
+
+def _question_markdown(question: Question) -> str:
+    lines: list[str] = [question.stem_md.strip()]
+    options = list(question.options or [])
+    if options:
+        lines.extend(["", "### 选项", ""])
+        for index, option in enumerate(options):
+            letter = chr(ord("A") + index)
+            lines.append(f"- **{letter}.** {option}")
+    answer = question.answer
+    if isinstance(answer, list):
+        answer_text = "、".join(str(item) for item in answer)
+    elif answer is not None:
+        answer_text = str(answer)
+    else:
+        answer_text = ""
+    if answer_text:
+        lines.extend(["", "### 参考答案", "", answer_text])
+    if question.explanation_md:
+        lines.extend(["", "### 解析", "", question.explanation_md.strip()])
+    payload = question.payload or {}
+    key_points = payload.get("key_points") if isinstance(payload, dict) else None
+    if isinstance(key_points, list) and key_points:
+        lines.extend(["", "### 参考要点", ""])
+        lines.extend(f"- {item}" for item in key_points)
+    follow_ups = payload.get("follow_ups") if isinstance(payload, dict) else None
+    if isinstance(follow_ups, list) and follow_ups:
+        lines.extend(["", "### 可能追问", ""])
+        for item in follow_ups:
+            if isinstance(item, dict) and item.get("question"):
+                lines.append(f"- {item['question']}")
+    return "\n".join(lines).strip()
+
+
+def _frontier_markdown(entry: dict[str, Any]) -> str:
+    lines: list[str] = []
+    summary = str(entry.get("summary") or "").strip()
+    if summary:
+        lines.append(summary)
+    why = str(entry.get("why_it_matters") or "").strip()
+    if why:
+        lines.extend(["", "### 为什么重要", "", why])
+    angle = str(entry.get("interview_angle") or "").strip()
+    if angle:
+        lines.extend(["", "### 面试视角", "", angle])
+    source_url = str(entry.get("source_url") or "").strip()
+    if source_url:
+        lines.extend(["", "### 来源", "", f"- [原文链接]({source_url})"])
+    for extra in entry.get("additional_sources") or []:
+        if str(extra).strip():
+            lines.append(f"- [延伸阅读]({extra})")
+    return "\n".join(lines).strip()
+
+
+def _resource_markdown(resource: dict[str, Any]) -> str:
+    lines: list[str] = []
+    why = str(resource.get("why") or "").strip()
+    if why:
+        lines.append(why)
+    lines.extend(["", "### 资源信息", ""])
+    kind = resource.get("kind")
+    if kind:
+        lines.append(f"- 类型：{kind}")
+    language = resource.get("language")
+    if language:
+        lines.append(f"- 语言：{language}")
+    license_name = resource.get("license")
+    if license_name:
+        lines.append(f"- 许可：{license_name}")
+    url = str(resource.get("url") or "").strip()
+    if url:
+        lines.append(f"- [访问资源]({url})")
+    return "\n".join(lines).strip()
+
+
+def get_node_preview(
+    db: Session, content_dir: Path, node_id: str
+) -> dict[str, Any]:
+    """Return the full readable preview for one graph node."""
+    prefix, _, ref = node_id.partition(":")
+    if not ref:
+        raise KnowledgeNotFoundError(f"node not found: {node_id}")
+    node_type = prefix
+    title = ""
+    summary = ""
+    content_md = ""
+    tags: list[str] = []
+    meta: dict[str, Any] = {}
+    route: str | None = None
+    external_url: str | None = None
+
+    if node_type == "note":
+        note = db.get(KnowledgeNote, ref)
+        if note is None:
+            raise KnowledgeNotFoundError(f"note not found: {node_id}")
+        title = note.title
+        summary = " ".join(note.content_md.split())[:180]
+        content_md = note.content_md
+        tags = list(note.tags or [])
+        meta = {"source_refs": list(note.source_refs or []), "note_id": note.id}
+        route = f"/knowledge?note={note.id}"
+
+    elif node_type == "unit":
+        unit = db.get(Unit, ref) or db.scalar(select(Unit).where(Unit.slug == ref))
+        if unit is None:
+            raise KnowledgeNotFoundError(f"unit not found: {node_id}")
+        title = unit.title
+        summary = unit.summary
+        content_md = unit.content_md
+        tags = list(unit.tags or [])
+        meta = {
+            "track": unit.track,
+            "stage": unit.stage,
+            "minutes": unit.est_minutes,
+            "difficulty": unit.difficulty,
+            "exam_relevance": unit.exam_relevance,
+            "slug": unit.slug,
+        }
+        route = f"/units/{unit.slug}"
+
+    elif node_type == "lesson":
+        lessons = _load_lessons_safe(content_dir)
+        lesson = lessons.get(ref)
+        if lesson is None:
+            lesson = next((item for item in lessons.values() if item.get("id") == ref), None)
+        if lesson is None:
+            raise KnowledgeNotFoundError(f"lesson not found: {node_id}")
+        title = str(lesson.get("title") or ref)
+        summary = str(lesson.get("summary") or "")
+        content_md = str(lesson.get("content_md") or "")
+        meta = {
+            "minutes": lesson.get("est_minutes", 20),
+            "module_id": lesson.get("module_id", ref),
+        }
+        route = f"/lessons/{ref}"
+
+    elif node_type == "question":
+        question = db.get(Question, ref)
+        if question is None:
+            raise KnowledgeNotFoundError(f"question not found: {node_id}")
+        title = _clean_text(question.stem_md)[:160] or question.id
+        summary = f"{question.type} · 难度 {question.difficulty}/5"
+        content_md = _question_markdown(question)
+        tags = list(question.tags or [])
+        unit = db.get(Unit, question.unit_id)
+        meta = {
+            "question_type": question.type,
+            "difficulty": question.difficulty,
+            "unit_id": question.unit_id,
+            "unit_title": unit.title if unit else "",
+        }
+        route = f"/units/{unit.slug}" if unit else None
+
+    elif node_type == "frontier":
+        entry = next(
+            (item for item in _load_frontier(content_dir) if str(item.get("id")) == ref),
+            None,
+        )
+        if entry is None:
+            raise KnowledgeNotFoundError(f"frontier entry not found: {node_id}")
+        title = str(entry.get("title") or ref)
+        summary = str(entry.get("summary") or "")
+        content_md = _frontier_markdown(entry)
+        tags = [str(item) for item in (entry.get("tags") or [])]
+        meta = {
+            "category": entry.get("category", ""),
+            "date": entry.get("date", ""),
+            "interview_relevance": entry.get("interview_relevance", 3),
+            "source_type": entry.get("source_type", ""),
+        }
+        route = "/frontier"
+        external_url = str(entry.get("source_url") or "") or None
+
+    elif node_type == "resource":
+        resources = _read_yaml(content_dir / "resources.yaml").get("resources") or []
+        resource = next(
+            (item for item in resources if isinstance(item, dict) and str(item.get("id")) == ref),
+            None,
+        )
+        if resource is None:
+            raise KnowledgeNotFoundError(f"resource not found: {node_id}")
+        title = str(resource.get("title") or ref)
+        summary = str(resource.get("why") or "")
+        content_md = _resource_markdown(resource)
+        tags = [str(item) for item in (resource.get("tags") or [])]
+        meta = {
+            "kind": resource.get("kind", ""),
+            "language": resource.get("language", ""),
+            "license": resource.get("license", ""),
+        }
+        route = "/resources"
+        external_url = str(resource.get("url") or "") or None
+
+    elif node_type == "tag":
+        title = f"#{ref}"
+        summary = "围绕这个标签自动连接的知识点。"
+        meta = {"tag": ref}
+
+    elif node_type == "unresolved":
+        title = ref
+        summary = "有笔记引用了这个标题，但还没有同名笔记。"
+        meta = {"raw_title": ref}
+
+    else:
+        raise KnowledgeNotFoundError(f"node not found: {node_id}")
+
+    plain = " ".join(content_md.split())
+    word_count = len(plain)
+    return {
+        "id": node_id,
+        "type": node_type,
+        "title": title,
+        "summary": summary,
+        "content_md": content_md,
+        "tags": tags,
+        "meta": meta,
+        "route": route,
+        "external_url": external_url,
+        "word_count": word_count,
+        "reading_minutes": max(1, round(word_count / 400)) if word_count else 0,
+    }

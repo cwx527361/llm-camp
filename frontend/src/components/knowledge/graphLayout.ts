@@ -1,7 +1,7 @@
 import type { KnowledgeGraphEdge, KnowledgeGraphNode } from '../../types'
 
-export const GRAPH_WIDTH = 1360
-export const GRAPH_HEIGHT = 760
+export const DEFAULT_GRAPH_WIDTH = 640
+export const DEFAULT_GRAPH_HEIGHT = 520
 
 export interface Point {
   x: number
@@ -21,42 +21,53 @@ function hashText(text: string): number {
   return hash >>> 0
 }
 
-const CLUSTERS: Record<string, Point> = {
-  note: { x: 688, y: 392 },
-  unit: { x: 446, y: 258 },
-  lesson: { x: 946, y: 236 },
-  question: { x: 842, y: 616 },
-  frontier: { x: 1106, y: 432 },
-  resource: { x: 372, y: 606 },
-  unresolved: { x: 700, y: 176 },
+const CLUSTER_ANCHORS: Record<string, Point> = {
+  note: { x: 0.5, y: 0.5 },
+  unit: { x: 0.31, y: 0.29 },
+  lesson: { x: 0.74, y: 0.22 },
+  question: { x: 0.63, y: 0.82 },
+  frontier: { x: 0.84, y: 0.55 },
+  resource: { x: 0.22, y: 0.78 },
+  unresolved: { x: 0.5, y: 0.14 },
 }
 
-function targetFor(node: KnowledgeGraphNode, hash: number): Point {
+function targetFor(
+  node: KnowledgeGraphNode,
+  hash: number,
+  width: number,
+  height: number,
+): Point {
   const angle = ((hash % 3600) / 3600) * Math.PI * 2
+  const minDim = Math.min(width, height)
   if (node.type === 'tag') {
     return {
-      x: GRAPH_WIDTH / 2 + Math.cos(angle) * 392,
-      y: GRAPH_HEIGHT / 2 + Math.sin(angle) * 208,
+      x: width / 2 + Math.cos(angle) * width * 0.33,
+      y: height / 2 + Math.sin(angle) * height * 0.34,
     }
   }
-  const cluster = CLUSTERS[node.type] ?? { x: GRAPH_WIDTH / 2, y: GRAPH_HEIGHT / 2 }
-  const radius = 64 + ((hash >>> 9) % 82)
+  const anchor = CLUSTER_ANCHORS[node.type] ?? { x: 0.5, y: 0.5 }
+  const radius = minDim * (0.09 + ((hash >>> 9) % 100) / 100 * 0.11)
   return {
-    x: cluster.x + Math.cos(angle) * radius * 1.15,
-    y: cluster.y + Math.sin(angle) * radius * 0.8,
+    x: anchor.x * width + Math.cos(angle) * radius * 1.1,
+    y: anchor.y * height + Math.sin(angle) * radius * 0.85,
   }
 }
 
 /**
- * Deterministic force-directed layout tuned for ~150-250 nodes. It runs once
- * per graph payload (not every frame) so interactions stay responsive and the
- * layout is stable across renders.
+ * Deterministic force-directed layout tuned for ~150-250 nodes. Positions are
+ * computed in the graph pane's own pixel space so node dots and labels keep a
+ * comfortable on-screen size in the OpenWiki-style split layout.
  */
 export function layoutKnowledgeGraph(
   nodes: KnowledgeGraphNode[],
   edges: KnowledgeGraphEdge[],
+  width = DEFAULT_GRAPH_WIDTH,
+  height = DEFAULT_GRAPH_HEIGHT,
 ): GraphLayout {
   if (nodes.length === 0) return { positions: {} }
+  const w = Math.max(300, width)
+  const h = Math.max(260, height)
+  const minDim = Math.min(w, h)
 
   const count = nodes.length
   const indexById = new Map<string, number>()
@@ -70,11 +81,11 @@ export function layoutKnowledgeGraph(
   nodes.forEach((node, index) => {
     indexById.set(node.id, index)
     const hash = hashText(node.id)
-    const target = targetFor(node, hash)
+    const target = targetFor(node, hash, w, h)
     tx[index] = target.x
     ty[index] = target.y
     const angle = ((hash >>> 17) % 3600) / 3600 * Math.PI * 2
-    const radius = 20 + (hash % 46)
+    const radius = minDim * (0.03 + (hash % 50) / 100 * 0.08)
     xs[index] = target.x + Math.cos(angle) * radius
     ys[index] = target.y + Math.sin(angle) * radius
   })
@@ -87,11 +98,12 @@ export function layoutKnowledgeGraph(
     links.push({ source, target, tagged: edge.relation === 'tagged' })
   }
 
-  const cx = GRAPH_WIDTH / 2
-  const cy = GRAPH_HEIGHT / 2
-  const iterations = count > 320 ? 200 : count > 200 ? 260 : 300
-  const repulsion = count > 240 ? 9800 : 11600
+  const cx = w / 2
+  const cy = h / 2
+  const iterations = count > 320 ? 170 : count > 200 ? 220 : 260
+  const repulsion = minDim * minDim * (count > 240 ? 0.032 : 0.036)
   const damping = 0.82
+  const maxVelocity = minDim * 0.024
 
   for (let step = 0; step < iterations; step += 1) {
     for (let i = 0; i < count; i += 1) {
@@ -103,9 +115,9 @@ export function layoutKnowledgeGraph(
       for (let j = i + 1; j < count; j += 1) {
         const dx = xs[j] - xs[i]
         const dy = ys[j] - ys[i]
-        const distSq = Math.max(dx * dx + dy * dy, 36)
+        const distSq = Math.max(dx * dx + dy * dy, 16)
         const dist = Math.sqrt(distSq)
-        const force = Math.min(repulsion / distSq, 6.5) / dist
+        const force = Math.min(repulsion / distSq, 5.2) / dist
         const fx = dx * force
         const fy = dy * force
         vx[i] -= fx
@@ -121,8 +133,8 @@ export function layoutKnowledgeGraph(
       const dx = xs[j] - xs[i]
       const dy = ys[j] - ys[i]
       const dist = Math.max(Math.sqrt(dx * dx + dy * dy), 0.001)
-      const desired = link.tagged ? 124 : 142
-      const strength = link.tagged ? 0.013 : 0.02
+      const desired = minDim * (link.tagged ? 0.12 : 0.15)
+      const strength = link.tagged ? 0.014 : 0.022
       const force = (dist - desired) * strength
       const fx = (dx / dist) * force
       const fy = (dy / dist) * force
@@ -133,12 +145,12 @@ export function layoutKnowledgeGraph(
     }
 
     for (let i = 0; i < count; i += 1) {
-      vx[i] += (tx[i] - xs[i]) * 0.0048 + (cx - xs[i]) * 0.0009
-      vy[i] += (ty[i] - ys[i]) * 0.0048 + (cy - ys[i]) * 0.0009
-      vx[i] = Math.max(-14, Math.min(14, vx[i]))
-      vy[i] = Math.max(-14, Math.min(14, vy[i]))
-      xs[i] = Math.max(48, Math.min(GRAPH_WIDTH - 48, xs[i] + vx[i]))
-      ys[i] = Math.max(42, Math.min(GRAPH_HEIGHT - 42, ys[i] + vy[i]))
+      vx[i] += (tx[i] - xs[i]) * 0.0052 + (cx - xs[i]) * 0.001
+      vy[i] += (ty[i] - ys[i]) * 0.0052 + (cy - ys[i]) * 0.001
+      vx[i] = Math.max(-maxVelocity, Math.min(maxVelocity, vx[i]))
+      vy[i] = Math.max(-maxVelocity, Math.min(maxVelocity, vy[i]))
+      xs[i] = Math.max(20, Math.min(w - 20, xs[i] + vx[i]))
+      ys[i] = Math.max(18, Math.min(h - 18, ys[i] + vy[i]))
     }
   }
 

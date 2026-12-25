@@ -5,7 +5,6 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
-  type ReactNode,
 } from 'react'
 import type {
   KnowledgeGraphNode,
@@ -13,7 +12,11 @@ import type {
   KnowledgeGraphResponse,
 } from '../../types'
 import { Icon } from '../Icon'
-import { GRAPH_HEIGHT, GRAPH_WIDTH, layoutKnowledgeGraph } from './graphLayout'
+import {
+  DEFAULT_GRAPH_HEIGHT,
+  DEFAULT_GRAPH_WIDTH,
+  layoutKnowledgeGraph,
+} from './graphLayout'
 import { NODE_TYPE_META, NODE_TYPE_ORDER } from './graphMeta'
 
 interface Props {
@@ -23,8 +26,7 @@ interface Props {
   onRetry?: () => void
   selectedNodeId: string | null
   onSelectNode: (nodeId: string | null) => void
-  overlay?: ReactNode
-  onCloseOverlay?: () => void
+  embedded?: boolean
 }
 
 interface ViewTransform {
@@ -49,7 +51,11 @@ function nodeRadius(node: KnowledgeGraphNode): number {
   return Math.min(15, base[node.type] + Math.sqrt(Math.max(1, node.degree)) * 0.85)
 }
 
-function computeFit(positions: Record<string, { x: number; y: number }>): ViewTransform {
+function computeFit(
+  positions: Record<string, { x: number; y: number }>,
+  width: number,
+  height: number,
+): ViewTransform {
   const points = Object.values(positions)
   if (points.length === 0) return { x: 0, y: 0, k: 1 }
   const xs = points.map((point) => point.x)
@@ -58,17 +64,17 @@ function computeFit(positions: Record<string, { x: number; y: number }>): ViewTr
   const maxX = Math.max(...xs)
   const minY = Math.min(...ys)
   const maxY = Math.max(...ys)
-  const padding = 64
+  const padding = Math.min(54, Math.max(28, Math.min(width, height) * 0.085))
   const k = Math.min(
-    (GRAPH_WIDTH - padding * 2) / Math.max(1, maxX - minX),
-    (GRAPH_HEIGHT - padding * 2) / Math.max(1, maxY - minY),
-    1.3,
+    (width - padding * 2) / Math.max(1, maxX - minX),
+    (height - padding * 2) / Math.max(1, maxY - minY),
+    1.15,
   )
-  const clamped = Math.max(0.25, k)
+  const clamped = Math.max(0.28, k)
   return {
     k: clamped,
-    x: GRAPH_WIDTH / 2 - ((minX + maxX) / 2) * clamped,
-    y: GRAPH_HEIGHT / 2 - ((minY + maxY) / 2) * clamped,
+    x: width / 2 - ((minX + maxX) / 2) * clamped,
+    y: height / 2 - ((minY + maxY) / 2) * clamped,
   }
 }
 
@@ -79,12 +85,22 @@ export function KnowledgeGraph({
   onRetry,
   selectedNodeId,
   onSelectNode,
-  overlay,
-  onCloseOverlay,
+  embedded = false,
 }: Props) {
+  const [size, setSize] = useState({
+    width: DEFAULT_GRAPH_WIDTH,
+    height: DEFAULT_GRAPH_HEIGHT,
+  })
+  const { width, height } = size
   const layout = useMemo(
-    () => layoutKnowledgeGraph(graph?.nodes ?? [], graph?.edges ?? []),
-    [graph],
+    () =>
+      layoutKnowledgeGraph(
+        graph?.nodes ?? [],
+        graph?.edges ?? [],
+        size.width,
+        size.height,
+      ),
+    [graph, size.width, size.height],
   )
   const [hiddenTypes, setHiddenTypes] = useState<Set<KnowledgeGraphNodeType>>(new Set())
   const [query, setQuery] = useState('')
@@ -93,6 +109,7 @@ export function KnowledgeGraph({
   const [transform, setTransform] = useState<ViewTransform>({ x: 0, y: 0, k: 1 })
   const [panning, setPanning] = useState(false)
 
+  const canvasRef = useRef<HTMLDivElement | null>(null)
   const svgRef = useRef<SVGSVGElement | null>(null)
   const panRef = useRef<{
     pointerId: number
@@ -113,9 +130,30 @@ export function KnowledgeGraph({
   } | null>(null)
 
   useEffect(() => {
+    const element = canvasRef.current
+    if (!element) return
+    const measure = () => {
+      const rect = element.getBoundingClientRect()
+      if (rect.width < 200 || rect.height < 200) return
+      const next = { width: Math.round(rect.width), height: Math.round(rect.height) }
+      setSize((previous) =>
+        previous.width === next.width && previous.height === next.height ? previous : next,
+      )
+    }
+    measure()
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(measure)
+      observer.observe(element)
+      return () => observer.disconnect()
+    }
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [loading, error, graph, embedded])
+
+  useEffect(() => {
     setOverrides({})
-    setTransform(computeFit(layout.positions))
-  }, [layout])
+    setTransform(computeFit(layout.positions, width, height))
+  }, [layout, width, height])
 
   const zoomAt = useCallback(
     (clientX: number, clientY: number, factor: number) => {
@@ -123,8 +161,8 @@ export function KnowledgeGraph({
       if (!svg) return
       const rect = svg.getBoundingClientRect()
       if (rect.width === 0 || rect.height === 0) return
-      const px = ((clientX - rect.left) / rect.width) * GRAPH_WIDTH
-      const py = ((clientY - rect.top) / rect.height) * GRAPH_HEIGHT
+      const px = ((clientX - rect.left) / rect.width) * width
+      const py = ((clientY - rect.top) / rect.height) * height
       setTransform((current) => {
         const k = Math.min(3.4, Math.max(0.25, current.k * factor))
         const ratio = k / current.k
@@ -135,7 +173,7 @@ export function KnowledgeGraph({
         }
       })
     },
-    [],
+    [width, height],
   )
 
   useEffect(() => {
@@ -147,7 +185,7 @@ export function KnowledgeGraph({
     }
     svg.addEventListener('wheel', onWheel, { passive: false })
     return () => svg.removeEventListener('wheel', onWheel)
-  }, [zoomAt, graph, loading, error])
+  }, [zoomAt, graph, loading, error, width, height])
 
   const zoomCenter = (factor: number) => {
     const svg = svgRef.current
@@ -158,7 +196,7 @@ export function KnowledgeGraph({
 
   const fitView = () => {
     const positions = { ...layout.positions, ...overrides }
-    setTransform(computeFit(positions))
+    setTransform(computeFit(positions, width, height))
   }
 
   const nodes = useMemo(() => graph?.nodes ?? [], [graph])
@@ -216,8 +254,8 @@ export function KnowledgeGraph({
     if (!svg) return { x: 1, y: 1 }
     const rect = svg.getBoundingClientRect()
     return {
-      x: GRAPH_WIDTH / Math.max(1, rect.width),
-      y: GRAPH_HEIGHT / Math.max(1, rect.height),
+      x: width / Math.max(1, rect.width),
+      y: height / Math.max(1, rect.height),
     }
   }
 
@@ -285,8 +323,8 @@ export function KnowledgeGraph({
         return {
           ...previous,
           [drag.nodeId]: {
-            x: Math.max(24, Math.min(GRAPH_WIDTH - 24, current.x + dx / transform.k)),
-            y: Math.max(24, Math.min(GRAPH_HEIGHT - 24, current.y + dy / transform.k)),
+            x: Math.max(16, Math.min(width - 16, current.x + dx / transform.k)),
+            y: Math.max(16, Math.min(height - 16, current.y + dy / transform.k)),
           },
         }
       })
@@ -362,7 +400,13 @@ export function KnowledgeGraph({
   }
 
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+    <section
+      className={
+        embedded
+          ? 'flex h-full min-h-0 flex-col overflow-hidden bg-white dark:bg-slate-900'
+          : 'overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
+      }
+    >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
         <div className="min-w-0">
           <div className="flex items-center gap-2.5">
@@ -408,6 +452,7 @@ export function KnowledgeGraph({
                 key={type}
                 type="button"
                 aria-pressed={active}
+                aria-label={`筛选知识类型：${meta.label}`}
                 onClick={() => toggleType(type)}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${
                   active
@@ -439,11 +484,11 @@ export function KnowledgeGraph({
       )}
 
       {loading ? (
-        <div className="kg-canvas flex items-center justify-center text-sm text-slate-500">
+        <div className={`kg-canvas${embedded ? ' kg-canvas-fluid' : ''} flex items-center justify-center text-sm text-slate-500`}>
           正在生成知识图谱…
         </div>
       ) : error ? (
-        <div className="kg-canvas flex flex-col items-center justify-center gap-3 px-6 text-center">
+        <div className={`kg-canvas${embedded ? ' kg-canvas-fluid' : ''} flex flex-col items-center justify-center gap-3 px-6 text-center`}>
           <p className="text-sm text-red-600 dark:text-red-400">知识图谱加载失败：{error}</p>
           {onRetry && (
             <button
@@ -456,11 +501,11 @@ export function KnowledgeGraph({
           )}
         </div>
       ) : (
-        <div className="kg-canvas">
+        <div ref={canvasRef} className={`kg-canvas${embedded ? ' kg-canvas-fluid' : ''}`}>
           <svg
             ref={svgRef}
             className={`kg-svg${panning ? ' is-dragging' : ''}`}
-            viewBox={`0 0 ${GRAPH_WIDTH} ${GRAPH_HEIGHT}`}
+            viewBox={`0 0 ${width} ${height}`}
             role="img"
             aria-label="知识图谱：展示笔记、单元、讲义、题目、前沿、资源与标签之间的关联"
             onPointerDown={onSvgPointerDown}
@@ -514,10 +559,10 @@ export function KnowledgeGraph({
                     isSelected ||
                     isHovered ||
                     isMatch ||
-                    (LABEL_TYPES.has(node.type) && transform.k >= 0.72) ||
-                    (node.type === 'tag' && node.degree >= 8 && transform.k >= 0.95) ||
+                    (LABEL_TYPES.has(node.type) && transform.k >= 1.15) ||
+                    (node.type === 'tag' && node.degree >= 8 && transform.k >= 1.45) ||
                     (Boolean(focus?.has(node.id)) && focusNeighborCount <= 13) ||
-                    transform.k >= 1.35
+                    transform.k >= 1.65
                   const ghost = node.type === 'unresolved'
                   return (
                     <g
@@ -605,23 +650,6 @@ export function KnowledgeGraph({
           {visibleNodes.length === 0 && !searchMiss && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-slate-500">
               当前筛选下没有可显示的节点
-            </div>
-          )}
-
-          {overlay && (
-            <div className="absolute inset-x-2 bottom-14 top-3 z-10 sm:inset-x-auto sm:right-3 sm:w-[320px]">
-              <button
-                type="button"
-                aria-label="关闭节点详情"
-                title="关闭节点详情"
-                onClick={() => onCloseOverlay?.()}
-                className="absolute -right-1 -top-1 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white text-sm text-slate-500 shadow-sm hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-              >
-                ×
-              </button>
-              <div className="h-full overflow-y-auto rounded-xl border border-slate-200 bg-white/95 p-2 shadow-xl shadow-slate-900/10 backdrop-blur dark:border-slate-700 dark:bg-slate-900/95">
-                {overlay}
-              </div>
             </div>
           )}
 

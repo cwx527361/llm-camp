@@ -785,6 +785,20 @@ export interface KnowledgeGraphResponse {
   stats: KnowledgeGraphStats
 }
 
+export interface KnowledgePreview {
+  id: string
+  type: KnowledgeGraphNodeType
+  title: string
+  summary: string
+  content_md: string
+  tags: string[]
+  meta: Record<string, unknown>
+  route: string | null
+  external_url: string | null
+  word_count: number
+  reading_minutes: number
+}
+
 export interface InterviewMode {
   id: string
   name: string

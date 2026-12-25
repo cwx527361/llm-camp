@@ -241,3 +241,66 @@ def test_knowledge_graph_connects_notes_and_all_platform_knowledge(client):
         and target != target_node
         for source, target, relation in refreshed_edges
     )
+
+
+def test_knowledge_preview_returns_full_content_for_every_node_type(client):
+    note = _create(
+        client,
+        title="预览测试笔记",
+        content_md="# 预览测试笔记\n\n这是笔记的完整预览内容 [[不存在的预览笔记]]。",
+        tags=["preview"],
+    )
+    graph = client.get("/api/knowledge/graph").json()
+    ids = {node["id"] for node in graph["nodes"]}
+
+    def preview(node_id: str) -> dict:
+        response = client.get("/api/knowledge/preview", params={"node_id": node_id})
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    note_preview = preview(f"note:{note['id']}")
+    assert note_preview["type"] == "note"
+    assert note_preview["title"] == "预览测试笔记"
+    assert "完整预览内容" in note_preview["content_md"]
+    assert note_preview["word_count"] > 0
+
+    unit = preview("unit:attn-01-softmax")
+    assert unit["type"] == "unit"
+    assert unit["title"] == "Softmax 与注意力分数"
+    assert "数学推导" in unit["content_md"]
+    assert unit["meta"]["difficulty"] >= 1
+    assert unit["route"] == "/units/attention-01-softmax"
+
+    lesson = preview("lesson:m01-pytorch-basics")
+    assert lesson["type"] == "lesson"
+    assert lesson["content_md"]
+    assert lesson["route"] == "/lessons/m01-pytorch-basics"
+
+    question_id = next(node_id for node_id in ids if node_id.startswith("question:"))
+    question = preview(question_id)
+    assert question["type"] == "question"
+    assert "参考答案" in question["content_md"]
+    assert question["meta"]["question_type"]
+
+    frontier_id = next(node_id for node_id in ids if node_id.startswith("frontier:"))
+    frontier = preview(frontier_id)
+    assert frontier["type"] == "frontier"
+    assert "为什么重要" in frontier["content_md"]
+    assert frontier["external_url"]
+
+    resource = preview("resource:minimind-repo")
+    assert resource["type"] == "resource"
+    assert "访问资源" in resource["content_md"]
+    assert resource["external_url"].startswith("https://")
+
+    tag = preview("tag:attention")
+    assert tag["type"] == "tag"
+    assert tag["title"] == "#attention"
+    assert tag["summary"]
+
+    ghost = preview("unresolved:不存在的预览笔记")
+    assert ghost["type"] == "unresolved"
+    assert ghost["meta"]["raw_title"] == "不存在的预览笔记"
+
+    missing = client.get("/api/knowledge/preview", params={"node_id": "unit:missing"})
+    assert missing.status_code == 404
