@@ -193,81 +193,32 @@ export function KnowledgePage() {
   const mutationError = createMutation.error || saveMutation.error || deleteMutation.error
   const showReader = Boolean(activeNodeId && !activeNodeId.startsWith('note:'))
   const showNoteEditor = !showReader && selectedId !== null
-  const graphStats = graph?.stats ?? null
-  const noteCount = graphStats?.by_type.note ?? listQuery.data?.total ?? notes.length
-  const heroStats = [
-    { label: '知识节点', value: graphStats ? graphStats.nodes : '—' },
-    { label: '知识关联', value: graphStats ? graphStats.edges : '—' },
-    { label: '个人笔记', value: noteCount },
-  ]
-
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-6 lg:p-8">
-      <section className="relative overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-br from-sky-50 via-white to-violet-100/80 px-6 py-7 sm:px-8 lg:px-10 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-violet-950/40">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-sky-300/30 blur-3xl dark:bg-sky-700/20" />
-        <div className="pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-violet-300/30 blur-3xl dark:bg-violet-800/20" />
-        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-sky-200/80 bg-white/70 px-3 py-1 text-xs font-medium text-sky-800 backdrop-blur dark:border-sky-900 dark:bg-slate-900/60 dark:text-sky-200">
-              <Icon name="network" size={14} />
+      <section className="relative overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-br from-sky-50 via-white to-violet-50/80 px-6 py-6 sm:px-8 lg:px-10 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-900">
+        <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-sky-200/35 blur-3xl dark:bg-sky-800/15" />
+        <div className="pointer-events-none absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-violet-200/30 blur-3xl dark:bg-violet-800/15" />
+        <div className="relative flex flex-wrap items-center justify-between gap-5">
+          <div className="min-w-0 max-w-3xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-sky-200/80 bg-white/70 px-3 py-1 text-[11px] font-semibold tracking-wide text-sky-800 backdrop-blur dark:border-sky-900 dark:bg-slate-900/60 dark:text-sky-200">
+              <Icon name="network" size={13} />
               PERSONAL KNOWLEDGE GRAPH
             </div>
-            <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 sm:text-4xl">
+            <h1 className="mt-2.5 text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
               知识库
             </h1>
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:text-base">
-              以本地 Markdown 为真源：写下原子笔记，用{' '}
-              <code className="rounded bg-white/70 px-1 dark:bg-slate-800">[[标题]]</code>{' '}
-              和来源引用连接；左侧索引、中间图谱与右侧阅读器联动，把笔记与单元、讲义、题目、前沿、资源连成一张可读可查的知识网。
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              以本地 Markdown 为真源，把个人笔记与深度单元、站内讲义、练习题、前沿条目和学习资源，连接成一张可读、可查、可探索的知识网络。
             </p>
-            <div className="mt-4 flex flex-wrap gap-2 text-xs text-slate-600 dark:text-slate-300">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/70 px-2.5 py-1 backdrop-blur dark:border-slate-700/60 dark:bg-slate-900/60">
-                <Icon name="book" size={13} className="text-sky-600 dark:text-sky-400" />
-                原文与 Markdown 预览
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/70 px-2.5 py-1 backdrop-blur dark:border-slate-700/60 dark:bg-slate-900/60">
-                <Icon name="network" size={13} className="text-violet-600 dark:text-violet-300" />
-                双向链接 + 来源引用
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/70 px-2.5 py-1 backdrop-blur dark:border-slate-700/60 dark:bg-slate-900/60">
-                <Icon name="sparkles" size={13} className="text-amber-600 dark:text-amber-300" />
-                标签自动关联全量知识
-              </span>
-              {graphStats && graphStats.nodes > 0 && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/80 px-2.5 py-1 text-emerald-700 backdrop-blur dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
-                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  {graphStats.isolated === 0
-                    ? '全部知识已连通'
-                    : `${graphStats.isolated} 个孤岛待连接`}
-                </span>
-              )}
-            </div>
           </div>
-          <div className="flex shrink-0 flex-col gap-3 lg:items-end">
-            <button
-              type="button"
-              disabled={createMutation.isPending}
-              onClick={() => createMutation.mutate({})}
-              className="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700 disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
-            >
-              {createMutation.isPending ? '创建中…' : '＋ 新建笔记'}
-            </button>
-            <div className="grid grid-cols-3 gap-2">
-              {heroStats.map((item) => (
-                <div
-                  key={item.label}
-                  className="min-w-[84px] rounded-2xl border border-white/70 bg-white/80 px-3 py-2.5 text-center shadow-sm backdrop-blur dark:border-slate-700/60 dark:bg-slate-900/70"
-                >
-                  <div className="text-xl font-extrabold tabular-nums tracking-tight text-slate-900 dark:text-slate-100">
-                    {item.value}
-                  </div>
-                  <div className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                    {item.label}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <button
+            type="button"
+            disabled={createMutation.isPending}
+            onClick={() => createMutation.mutate({})}
+            className="inline-flex shrink-0 items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700 disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+          >
+            {createMutation.isPending ? '创建中…' : '＋ 新建笔记'}
+          </button>
         </div>
       </section>
 

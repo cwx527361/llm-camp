@@ -16,13 +16,16 @@
   --kg-label-halo: #0f172a;
 }
 
+.dark .kg-canvas {
+  background-image: radial-gradient(120% 100% at 50% 0%, #111c30 0%, #0b1220 72%);
+}
+
 .kg-canvas {
   position: relative;
   height: clamp(440px, calc(100vh - 510px), 640px);
   overflow: hidden;
   background-color: var(--kg-bg);
-  background-image: radial-gradient(circle, var(--kg-dot) 1px, transparent 1px);
-  background-size: 20px 20px;
+  background-image: radial-gradient(120% 100% at 50% 0%, #ffffff 0%, #f8fafc 72%);
   touch-action: none;
 }
 
@@ -69,9 +72,9 @@
 
 .kg-workspace {
   display: grid;
-  grid-template-columns: 232px minmax(340px, 0.94fr) minmax(0, 1.06fr);
-  height: clamp(600px, calc(100vh - 380px), 860px);
-  min-height: 600px;
+  grid-template-columns: 236px minmax(0, 1fr) minmax(0, 1fr);
+  height: clamp(620px, calc(100vh - 316px), 900px);
+  min-height: 620px;
   overflow: hidden;
   border: 1px solid #e2e8f0;
   border-radius: 12px;

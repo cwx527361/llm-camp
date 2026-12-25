@@ -15,6 +15,7 @@ interface Props {
 }
 
 const DEFAULT_COLLAPSED: KnowledgeGraphNodeType[] = [
+  'lesson',
   'question',
   'frontier',
   'resource',

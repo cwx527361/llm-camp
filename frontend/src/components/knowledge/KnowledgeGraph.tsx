@@ -102,7 +102,11 @@ export function KnowledgeGraph({
       ),
     [graph, size.width, size.height],
   )
-  const [hiddenTypes, setHiddenTypes] = useState<Set<KnowledgeGraphNodeType>>(new Set())
+  // Start with a clean core view (no fine-grained questions/tags); the type
+  // filters and index still expose every knowledge item on demand.
+  const [hiddenTypes, setHiddenTypes] = useState<Set<KnowledgeGraphNodeType>>(
+    () => new Set(['question', 'tag']),
+  )
   const [query, setQuery] = useState('')
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const [overrides, setOverrides] = useState<Record<string, { x: number; y: number }>>({})
@@ -201,6 +205,18 @@ export function KnowledgeGraph({
 
   const nodes = useMemo(() => graph?.nodes ?? [], [graph])
   const edges = useMemo(() => graph?.edges ?? [], [graph])
+
+  useEffect(() => {
+    if (!selectedNodeId || !graph) return
+    const selected = graph.nodes.find((node) => node.id === selectedNodeId)
+    if (!selected) return
+    setHiddenTypes((previous) => {
+      if (!previous.has(selected.type)) return previous
+      const next = new Set(previous)
+      next.delete(selected.type)
+      return next
+    })
+  }, [selectedNodeId, graph])
 
   const visibleNodes = useMemo(
     () => nodes.filter((node) => !hiddenTypes.has(node.type)),
@@ -417,9 +433,11 @@ export function KnowledgeGraph({
               <h2 className="text-lg font-semibold">知识图谱</h2>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                 {graph
-                  ? `${graph.stats.nodes} 个节点 · ${graph.stats.edges} 条关联${
-                      graph.stats.isolated > 0 ? ` · ${graph.stats.isolated} 个孤岛` : ' · 全部连通'
-                    }`
+                  ? hiddenTypes.size > 0
+                    ? `${visibleNodes.length} 个节点 · ${visibleEdges.length} 条关联 · 核心视图`
+                    : `${graph.stats.nodes} 个节点 · ${graph.stats.edges} 条关联${
+                        graph.stats.isolated > 0 ? ` · ${graph.stats.isolated} 个孤岛` : ' · 全部连通'
+                      }`
                   : '把笔记与平台内所有知识连成一张网'}
               </p>
             </div>
@@ -477,7 +495,7 @@ export function KnowledgeGraph({
               onClick={() => setHiddenTypes(new Set())}
               className="ml-auto text-xs text-sky-600 hover:underline dark:text-sky-400"
             >
-              显示全部类型
+              显示全部 {graph?.stats.nodes ?? ''} 个节点
             </button>
           )}
         </div>
@@ -559,10 +577,10 @@ export function KnowledgeGraph({
                     isSelected ||
                     isHovered ||
                     isMatch ||
-                    (LABEL_TYPES.has(node.type) && transform.k >= 1.15) ||
-                    (node.type === 'tag' && node.degree >= 8 && transform.k >= 1.45) ||
                     (Boolean(focus?.has(node.id)) && focusNeighborCount <= 13) ||
-                    transform.k >= 1.65
+                    (LABEL_TYPES.has(node.type) && transform.k >= 1.18) ||
+                    (node.type === 'tag' && node.degree >= 8 && transform.k >= 1.5) ||
+                    transform.k >= 1.7
                   const ghost = node.type === 'unresolved'
                   return (
                     <g
