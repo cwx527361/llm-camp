@@ -312,3 +312,187 @@ def test_llm_unavailable_returns_503(client, monkeypatch):
     assert response.status_code == 503
     assert "无法连接 LM Studio" in response.json()["detail"]
     assert client.post("/api/tutor/study-plan").status_code == 503
+
+
+def _sse_events(text: str) -> list[tuple[str, dict]]:
+    events: list[tuple[str, dict]] = []
+    for block in text.strip().split("\n\n"):
+        event = None
+        data = None
+        for line in block.splitlines():
+            if line.startswith("event:"):
+                event = line[6:].strip()
+            elif line.startswith("data:"):
+                data = line[5:].strip()
+        if event and data:
+            events.append((event, json.loads(data)))
+    return events
+
+
+class _StreamHandler(BaseHTTPRequestHandler):
+    def do_GET(self) -> None:  # noqa: N802
+        body = json.dumps({"data": [{"id": "local-model"}]}).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self) -> None:  # noqa: N802
+        length = int(self.headers.get("Content-Length", "0"))
+        self.rfile.read(length)
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.end_headers()
+        deltas = [
+            {"reasoning_content": "先分析"},
+            {"reasoning": "，再检查。"},
+            {
+                "tool_calls": [
+                    {
+                        "index": 0,
+                        "id": "call_1",
+                        "type": "function",
+                        "function": {"name": "search_notes", "arguments": '{"query":'},
+                    }
+                ]
+            },
+            {"tool_calls": [{"index": 0, "function": {"arguments": '"softmax"}'}}]},
+            {"content": "最终"},
+            {"content": "答案"},
+        ]
+        for delta in deltas:
+            payload = {"choices": [{"delta": delta}]}
+            self.wfile.write(f"data: {json.dumps(payload)}\n\n".encode())
+        self.wfile.write(b"data: [DONE]\n\n")
+        self.wfile.flush()
+
+    def log_message(self, format: str, *args: object) -> None:
+        return
+
+
+def test_stream_chat_normalizes_reasoning_and_tool_calls():
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _StreamHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        url = f"http://127.0.0.1:{server.server_port}/v1"
+
+        async def collect():
+            return [
+                chunk
+                async for chunk in llm.stream_chat(
+                    url, "auto", [{"role": "user", "content": "hi"}]
+                )
+            ]
+
+        chunks = asyncio.run(collect())
+        assert all(isinstance(chunk, llm.LlmStreamChunk) for chunk in chunks)
+        reasoning = "".join(
+            chunk.text for chunk in chunks if chunk.kind == "reasoning"
+        )
+        content = "".join(chunk.text for chunk in chunks if chunk.kind == "content")
+        tools = [chunk for chunk in chunks if chunk.kind == "tool_call"]
+        assert reasoning == "先分析，再检查。"
+        assert content == "最终答案"
+        assert tools[0].tool_index == 0
+        assert tools[0].tool_id == "call_1"
+        assert tools[0].tool_name == "search_notes"
+        assert "".join(chunk.tool_arguments_delta for chunk in tools) == '{"query":"softmax"}'
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_think_tag_splitter_handles_chunk_boundaries():
+    splitter = llm._ThinkTagSplitter()
+    pieces = []
+    for part in ["开头 <thi", "nk>先想", "</think>答", "案 <reasoning>再", "想</reasoning>"]:
+        pieces.extend(splitter.feed(part))
+    pieces.extend(splitter.flush())
+    content = "".join(text for kind, text in pieces if kind == "content")
+    reasoning = "".join(text for kind, text in pieces if kind == "reasoning")
+    assert content == "开头 答案 "
+    assert reasoning == "先想再想"
+
+
+def test_tutor_chat_streams_and_persists_reasoning_and_tool_calls(client, monkeypatch):
+    captured: list[list[dict[str, str]]] = []
+
+    async def fake_stream(base_url, model, messages, temperature=0.3):
+        captured.append(messages)
+        yield llm.LlmStreamChunk(kind="reasoning", text="先分析题目。")
+        yield llm.LlmStreamChunk(kind="reasoning", text="再看检索证据。")
+        yield llm.LlmStreamChunk(
+            kind="tool_call",
+            tool_index=0,
+            tool_id="call_1",
+            tool_name="search_notes",
+            tool_arguments_delta='{"query":',
+        )
+        yield llm.LlmStreamChunk(
+            kind="tool_call",
+            tool_index=0,
+            tool_id="call_1",
+            tool_name="search_notes",
+            tool_arguments_delta='"softmax"}',
+        )
+        yield llm.LlmStreamChunk(
+            kind="tool_call",
+            tool_index=1,
+            tool_id="call_2",
+            tool_name="read_unit",
+            tool_arguments_delta='{"unit":"attn-01-softmax"}',
+        )
+        yield llm.LlmStreamChunk(kind="content", text="最终答案 [1]")
+
+    monkeypatch.setattr(llm, "stream_chat", fake_stream)
+    response = client.post(
+        "/api/tutor/chat",
+        json={"message": "为什么 softmax 要减最大值？", "unit_id": "attn-01-softmax"},
+    )
+    assert response.status_code == 200
+    events = _sse_events(response.text)
+    names = [name for name, _ in events]
+    assert names[:2] == ["session", "citations"]
+    assert "reasoning" in names
+    assert "tool_call" in names
+    assert "delta" in names
+    assert names[-1] == "done"
+
+    reasoning = "".join(data["text"] for name, data in events if name == "reasoning")
+    assert reasoning == "先分析题目。再看检索证据。"
+    tool_snapshots = [data for name, data in events if name == "tool_call"]
+    assert tool_snapshots[-2] == {
+        "index": 0,
+        "id": "call_1",
+        "name": "search_notes",
+        "arguments": '{"query":"softmax"}',
+    }
+    assert tool_snapshots[-1]["name"] == "read_unit"
+    done = dict(events)["done"]
+    assert done["reasoning"] == reasoning
+    assert done["tool_calls"] == [
+        {"id": "call_1", "name": "search_notes", "arguments": '{"query":"softmax"}'},
+        {"id": "call_2", "name": "read_unit", "arguments": '{"unit":"attn-01-softmax"}'},
+    ]
+
+    session_id = dict(events)["session"]["session_id"]
+    detail = client.get(f"/api/tutor/sessions/{session_id}").json()
+    assistant = detail["messages"][1]
+    assert assistant["reasoning"] == reasoning
+    assert assistant["tool_calls"] == done["tool_calls"]
+    assert assistant["content"] == "最终答案 [1]"
+
+    # A follow-up keeps only final answer content in the model history.
+    captured.clear()
+    follow_up = client.post(
+        "/api/tutor/chat",
+        json={"message": "那温度呢？", "session_id": session_id},
+    )
+    assert follow_up.status_code == 200
+    assert captured
+    history_contents = [message["content"] for message in captured[0]]
+    assert "先分析题目。再看检索证据。" not in history_contents
+    assert any("最终答案 [1]" in content for content in history_contents)
+    assert all(set(message) == {"role", "content"} for message in captured[0])

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import type { UnitSummary } from '../../types'
 import { Icon } from '../Icon'
 import { Markdown } from '../Markdown'
+import { AssistantTrace } from './AssistantTrace'
 import type { TutorChatController } from './useTutorChat'
 
 const QUICK_PROMPTS = [
@@ -103,11 +104,18 @@ export function ChatPanel({
                     <Icon name="sparkles" size={14} />
                   </div>
                   <div className="tutor-msg-body">
+                    <AssistantTrace
+                      reasoning={message.reasoning}
+                      toolCalls={message.toolCalls}
+                      pending={Boolean(message.pending)}
+                    />
                     {message.content ? (
                       <div className="tutor-assistant-text">
                         <Markdown className="tutor-markdown">{message.content}</Markdown>
                       </div>
-                    ) : message.pending ? (
+                    ) : message.pending &&
+                      !message.reasoning?.trim() &&
+                      !(message.toolCalls && message.toolCalls.length > 0) ? (
                       <div className="tutor-msg-pending">
                         <span className="tutor-typing" aria-hidden="true">
                           <span />

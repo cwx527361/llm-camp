@@ -201,3 +201,41 @@ def test_chat_sessions_are_separate_from_companion_sessions(client, monkeypatch)
     ).json()["items"]
     assert len(companion_items) == 1
     assert companion_items[0]["mode"] == "companion"
+
+
+def test_companion_streams_and_persists_reasoning_and_tool_calls(client, monkeypatch):
+    async def fake_stream(base_url, model, messages, temperature=0.3):
+        yield llm.LlmStreamChunk(kind="reasoning", text="先回顾本章。")
+        yield llm.LlmStreamChunk(
+            kind="tool_call",
+            tool_index=0,
+            tool_id="call_c1",
+            tool_name="lookup_unit",
+            tool_arguments_delta='{"section":"数学推导"}',
+        )
+        yield llm.LlmStreamChunk(kind="content", text="陪学讲解 [1]")
+
+    monkeypatch.setattr(llm, "stream_chat", fake_stream)
+    response = client.post(
+        "/api/tutor/companion/chat",
+        json={"unit_id": "attn-01-softmax", "intent": "explain"},
+    )
+    assert response.status_code == 200
+    events = _events(response.text)
+    names = [name for name, _ in events]
+    assert "reasoning" in names
+    assert "tool_call" in names
+    done = dict(events)["done"]
+    assert done["reasoning"] == "先回顾本章。"
+    assert done["tool_calls"] == [
+        {
+            "id": "call_c1",
+            "name": "lookup_unit",
+            "arguments": '{"section":"数学推导"}',
+        }
+    ]
+    session_id = dict(events)["session"]["session_id"]
+    detail = client.get(f"/api/tutor/sessions/{session_id}").json()
+    assistant = detail["messages"][1]
+    assert assistant["reasoning"] == "先回顾本章。"
+    assert assistant["tool_calls"] == done["tool_calls"]

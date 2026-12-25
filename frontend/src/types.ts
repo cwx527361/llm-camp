@@ -319,12 +319,20 @@ export interface Citation {
   anchor: string
 }
 
+export interface ToolCall {
+  id?: string
+  name: string
+  arguments: string
+}
+
 export interface TutorMessageData {
   id: number
   session_id: string
   role: 'user' | 'assistant' | 'system'
   content: string
   citations: Citation[]
+  reasoning?: string
+  tool_calls?: ToolCall[]
   created_at: string
 }
 
@@ -333,6 +341,8 @@ export interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
   citations?: Citation[]
+  reasoning?: string
+  toolCalls?: ToolCall[]
   pending?: boolean
 }
 

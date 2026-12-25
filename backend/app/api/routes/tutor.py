@@ -122,8 +122,73 @@ def _message_dict(message: TutorMessage) -> dict[str, Any]:
         "role": message.role,
         "content": message.content,
         "citations": message.citations_json or [],
+        "reasoning": message.reasoning or "",
+        "tool_calls": message.tool_calls_json or [],
         "created_at": iso(message.created_at),
     }
+
+
+def _upsert_tool_call(tool_calls: list[dict[str, Any]], chunk: Any) -> dict[str, Any]:
+    """Merge one streamed tool-call delta into an OpenAI-style call snapshot."""
+    raw_index = getattr(chunk, "tool_index", 0)
+    index = raw_index if isinstance(raw_index, int) and raw_index >= 0 else 0
+    while len(tool_calls) <= index:
+        tool_calls.append({"id": "", "name": "", "arguments": ""})
+    item = tool_calls[index]
+    call_id = getattr(chunk, "tool_id", "")
+    if isinstance(call_id, str) and call_id:
+        item["id"] = call_id
+    name = getattr(chunk, "tool_name", "")
+    if isinstance(name, str) and name:
+        current = item.get("name", "")
+        if not current or name.startswith(current):
+            item["name"] = name
+        elif not current.startswith(name):
+            item["name"] = name
+    arguments_delta = getattr(chunk, "tool_arguments_delta", "")
+    if isinstance(arguments_delta, str) and arguments_delta:
+        item["arguments"] += arguments_delta
+    return {
+        "index": index,
+        "id": item["id"],
+        "name": item["name"],
+        "arguments": item["arguments"],
+    }
+
+
+async def _relay_model_stream(
+    base_url: str,
+    model: str,
+    messages: list[dict[str, str]],
+    state: dict[str, str],
+    tool_calls: list[dict[str, Any]],
+) -> AsyncIterator[str]:
+    """Relay normalized LLM chunks as tutor SSE events.
+
+    Content keeps the existing `delta` event name; reasoning and tool-call
+    fragments use dedicated events so older clients simply ignore them.
+    Plain string chunks from legacy doubles are treated as content.
+    """
+    async for chunk in llm.stream_chat(base_url, model, messages):
+        if isinstance(chunk, str):
+            if chunk:
+                state["content"] += chunk
+                yield _sse("delta", {"text": chunk})
+            continue
+        kind = getattr(chunk, "kind", "")
+        if kind == "reasoning":
+            text = getattr(chunk, "text", "")
+            if text:
+                state["reasoning"] += text
+                yield _sse("reasoning", {"text": text})
+        elif kind == "tool_call":
+            snapshot = _upsert_tool_call(tool_calls, chunk)
+            yield _sse("tool_call", snapshot)
+        else:
+            text = getattr(chunk, "text", "")
+            if text:
+                state["content"] += text
+                yield _sse("delta", {"text": text})
 
 
 @router.get("/tutor/status")
@@ -242,9 +307,9 @@ async def tutor_chat(
     ).all()
     history = [
         {"role": message.role, "content": message.content}
-        for message in history_messages[-8:]
-        if message.role in {"user", "assistant"}
-    ]
+        for message in history_messages
+        if message.role in {"user", "assistant"} and message.content.strip()
+    ][-8:]
 
     user_message = TutorMessage(
         session_id=session.id,
@@ -276,11 +341,12 @@ async def tutor_chat(
             {"session_id": session_id, "user_message_id": user_message_id},
         )
         yield _sse("citations", {"citations": citations})
-        full_text = ""
+        state = {"content": "", "reasoning": ""}
+        tool_calls: list[dict[str, Any]] = []
         failed_message: str | None = None
         if not hits:
-            full_text = "内容库中没有找到依据，无法基于本地教材回答这个问题。"
-            yield _sse("delta", {"text": full_text})
+            state["content"] = "内容库中没有找到依据，无法基于本地教材回答这个问题。"
+            yield _sse("delta", {"text": state["content"]})
         else:
             messages = [
                 {"role": "system", "content": tutor.chat_system_prompt(context)},
@@ -288,24 +354,27 @@ async def tutor_chat(
                 {"role": "user", "content": payload.message},
             ]
             try:
-                async for chunk in llm.stream_chat(
-                    config.base_url, config.model, messages
+                async for event in _relay_model_stream(
+                    config.base_url, config.model, messages, state, tool_calls
                 ):
-                    full_text += chunk
-                    yield _sse("delta", {"text": chunk})
+                    yield event
             except LlmError as exc:
                 failed_message = str(exc)
             except Exception:
                 failed_message = "AI 助教暂时不可用"
 
+        full_text = state["content"]
+        reasoning = state["reasoning"]
         assistant_id: int | None = None
-        if full_text:
+        if full_text or reasoning or tool_calls:
             with session_factory() as save_db:
                 assistant = TutorMessage(
                     session_id=session_id,
                     role="assistant",
                     content=full_text,
                     citations_json=citations,
+                    reasoning=reasoning or None,
+                    tool_calls_json=tool_calls or None,
                     created_at=utcnow(),
                 )
                 save_db.add(assistant)
@@ -317,7 +386,13 @@ async def tutor_chat(
                 save_db.commit()
             yield _sse(
                 "done",
-                {"message_id": assistant_id, "content": full_text, "citations": citations},
+                {
+                    "message_id": assistant_id,
+                    "content": full_text,
+                    "citations": citations,
+                    "reasoning": reasoning,
+                    "tool_calls": tool_calls,
+                },
             )
         if failed_message:
             yield _sse(
@@ -385,9 +460,9 @@ async def companion_chat(
     ).all()
     history = [
         {"role": message.role, "content": message.content}
-        for message in previous_messages[-8:]
-        if message.role in {"user", "assistant"}
-    ]
+        for message in previous_messages
+        if message.role in {"user", "assistant"} and message.content.strip()
+    ][-8:]
     user_message = TutorMessage(
         session_id=session.id,
         role="user",
@@ -427,31 +502,35 @@ async def companion_chat(
             {"session_id": session_id, "user_message_id": user_message_id},
         )
         yield _sse("citations", {"citations": citations})
-        full_text = ""
+        state = {"content": "", "reasoning": ""}
+        tool_calls: list[dict[str, Any]] = []
         failed_message: str | None = None
         if not hits:
-            full_text = "本章内容中没有找到依据，无法基于本地教材讲解这个问题。"
-            yield _sse("delta", {"text": full_text})
+            state["content"] = "本章内容中没有找到依据，无法基于本地教材讲解这个问题。"
+            yield _sse("delta", {"text": state["content"]})
         else:
             try:
-                async for chunk in llm.stream_chat(
-                    config.base_url, config.model, model_messages
+                async for event in _relay_model_stream(
+                    config.base_url, config.model, model_messages, state, tool_calls
                 ):
-                    full_text += chunk
-                    yield _sse("delta", {"text": chunk})
+                    yield event
             except LlmError as exc:
                 failed_message = str(exc)
             except Exception:
                 failed_message = "AI 陪学暂时不可用"
 
+        full_text = state["content"]
+        reasoning = state["reasoning"]
         assistant_id: int | None = None
-        if full_text:
+        if full_text or reasoning or tool_calls:
             with session_factory() as save_db:
                 assistant = TutorMessage(
                     session_id=session_id,
                     role="assistant",
                     content=full_text,
                     citations_json=citations,
+                    reasoning=reasoning or None,
+                    tool_calls_json=tool_calls or None,
                     created_at=utcnow(),
                 )
                 save_db.add(assistant)
@@ -463,7 +542,13 @@ async def companion_chat(
                 save_db.commit()
             yield _sse(
                 "done",
-                {"message_id": assistant_id, "content": full_text, "citations": citations},
+                {
+                    "message_id": assistant_id,
+                    "content": full_text,
+                    "citations": citations,
+                    "reasoning": reasoning,
+                    "tool_calls": tool_calls,
+                },
             )
         if failed_message:
             yield _sse(

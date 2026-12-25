@@ -195,6 +195,10 @@ class TutorMessage(Base):
     role: Mapped[str] = mapped_column(String(16))
     content: Mapped[str] = mapped_column(Text)
     citations_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    # Optional model trace shown alongside the final answer. Kept nullable so
+    # older local databases can be upgraded in-place without rewriting rows.
+    reasoning: Mapped[str | None] = mapped_column(Text, nullable=True)
+    tool_calls_json: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 

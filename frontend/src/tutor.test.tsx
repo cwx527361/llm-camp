@@ -3,7 +3,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TutorPage } from './pages/TutorPage'
-import type { TutorDraft, TutorStatus } from './types'
+import type {
+  TutorDraft,
+  TutorSessionDetail,
+  TutorSessionSummary,
+  TutorStatus,
+} from './types'
 
 const disconnectedStatus: TutorStatus = {
   connected: false,
@@ -49,14 +54,26 @@ function sseResponse(chunks: string[]) {
 
 let status: TutorStatus = disconnectedStatus
 let drafts: TutorDraft[] = []
+let sessionItems: TutorSessionSummary[] = []
+let sessionDetails: Record<string, TutorSessionDetail> = {}
+let chatStreamFactory: (() => unknown) | null = null
 
 const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = String(input)
   const method = init?.method ?? 'GET'
   if (url.includes('/api/tutor/status')) return json(status)
   if (url.includes('/api/roadmap')) return json({ tracks: [], total: 0, completed: 0 })
-  if (url.includes('/api/tutor/sessions')) return json({ items: [], total: 0 })
+  if (url.includes('/api/tutor/sessions/')) {
+    const id = decodeURIComponent(
+      url.split('/api/tutor/sessions/')[1]?.split('?')[0] ?? '',
+    )
+    return json(sessionDetails[id] ?? { detail: 'not found' })
+  }
+  if (url.includes('/api/tutor/sessions')) {
+    return json({ items: sessionItems, total: sessionItems.length })
+  }
   if (url.includes('/api/tutor/chat') && method === 'POST') {
+    if (chatStreamFactory) return chatStreamFactory()
     const sse = [
       'event: session\ndata: {"session_id":"sess-1","user_message_id":1}\n\n',
       `event: citations\ndata: ${JSON.stringify({ citations: [citation] })}\n\n`,
@@ -82,6 +99,9 @@ const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => 
 beforeEach(() => {
   status = disconnectedStatus
   drafts = []
+  sessionItems = []
+  sessionDetails = {}
+  chatStreamFactory = null
   fetchMock.mockClear()
   vi.stubGlobal('fetch', fetchMock)
 })
@@ -130,6 +150,103 @@ describe('TutorPage', () => {
     expect(call?.[1]?.method).toBe('POST')
     expect(String(call?.[1]?.body)).toContain('为什么 softmax 要减最大值')
     expect(screen.getByLabelText('提问内容')).toHaveValue('')
+  })
+
+  it('shows streaming reasoning and tool calls in the conversation', async () => {
+    status = connectedStatus
+    const args = '{"query":"softmax"}'
+    const toolCall = { id: 'call_1', name: 'search_notes', arguments: args }
+    chatStreamFactory = () =>
+      sseResponse([
+        [
+          'event: session\ndata: {"session_id":"trace-1","user_message_id":1}\n\n',
+          `event: citations\ndata: ${JSON.stringify({ citations: [] })}\n\n`,
+          `event: reasoning\ndata: ${JSON.stringify({ text: '先分析 ' })}\n\n`,
+          `event: reasoning\ndata: ${JSON.stringify({ text: '再检查' })}\n\n`,
+          `event: tool_call\ndata: ${JSON.stringify({ index: 0, ...toolCall })}\n\n`,
+          `event: delta\ndata: ${JSON.stringify({ text: '最终答案' })}\n\n`,
+          `event: done\ndata: ${JSON.stringify({
+            message_id: 2,
+            content: '最终答案',
+            citations: [],
+            reasoning: '先分析 再检查',
+            tool_calls: [toolCall],
+          })}\n\n`,
+        ].join(''),
+      ])
+
+    renderTutor()
+    await screen.findByText('AI 助教已连接')
+    fireEvent.change(screen.getByLabelText('提问内容'), {
+      target: { value: '为什么 softmax 要减最大值？' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '发送' }))
+
+    expect(await screen.findByText('最终答案')).toBeInTheDocument()
+    expect(screen.getByText('思考过程')).toBeInTheDocument()
+    expect(screen.getByText('先分析 再检查')).toBeInTheDocument()
+    expect(screen.getByText('工具调用')).toBeInTheDocument()
+    expect(screen.getByText('search_notes')).toBeInTheDocument()
+    expect(screen.getByText('call_1')).toBeInTheDocument()
+    expect(screen.getByText(/"query": "softmax"/)).toBeInTheDocument()
+
+    const toggle = screen.getByRole('button', { name: /思考过程/ })
+    fireEvent.click(toggle)
+    expect(screen.queryByText('先分析 再检查')).not.toBeInTheDocument()
+    fireEvent.click(toggle)
+    expect(screen.getByText('先分析 再检查')).toBeInTheDocument()
+  })
+
+  it('restores reasoning and tool calls from session history', async () => {
+    sessionItems = [
+      {
+        id: 'hist-1',
+        mode: 'chat',
+        title: '带思考的历史会话',
+        unit_id: null,
+        message_count: 2,
+        last_message: '历史回答',
+        created_at: '2026-12-22T10:00:00+00:00',
+        updated_at: '2026-12-22T10:00:00+00:00',
+      },
+    ]
+    sessionDetails['hist-1'] = {
+      id: 'hist-1',
+      mode: 'chat',
+      title: '带思考的历史会话',
+      unit_id: null,
+      created_at: '2026-12-22T10:00:00+00:00',
+      updated_at: '2026-12-22T10:00:00+00:00',
+      messages: [
+        {
+          id: 1,
+          session_id: 'hist-1',
+          role: 'user',
+          content: '历史问题',
+          citations: [],
+          created_at: '2026-12-22T10:00:00+00:00',
+        },
+        {
+          id: 2,
+          session_id: 'hist-1',
+          role: 'assistant',
+          content: '历史回答',
+          citations: [],
+          reasoning: '历史思考片段',
+          tool_calls: [{ id: 'call_h', name: 'lookup_notes', arguments: '{"q":"x"}' }],
+          created_at: '2026-12-22T10:00:00+00:00',
+        },
+      ],
+    }
+
+    renderTutor()
+    await screen.findByText('LM Studio 未连接')
+    fireEvent.click(await screen.findByText('带思考的历史会话'))
+
+    expect(await screen.findByText('历史回答')).toBeInTheDocument()
+    expect(screen.getByText('历史思考片段')).toBeInTheDocument()
+    expect(screen.getByText('lookup_notes')).toBeInTheDocument()
+    expect(screen.getByText(/"q": "x"/)).toBeInTheDocument()
   })
 
   it('accepts a draft from the drafts tab', async () => {

@@ -14,10 +14,13 @@ import type {
   Citation,
   TutorSessionDetail,
   TutorSessionSummary,
+  ToolCall,
   TutorStatus,
   UnitDetail,
 } from '../../types'
 import { Markdown } from '../Markdown'
+import { AssistantTrace } from '../tutor/AssistantTrace'
+import { mergeToolCallSnapshot } from '../tutor/toolCalls'
 
 export interface AICompanionPanelHandle {
   explain: (section?: string) => void
@@ -104,6 +107,8 @@ export const AICompanionPanel = forwardRef<AICompanionPanelHandle, { unit: UnitD
                 role: message.role as 'user' | 'assistant',
                 content: message.content,
                 citations: message.citations,
+                reasoning: message.reasoning ?? '',
+                toolCalls: message.tool_calls ?? [],
               })),
           )
         })
@@ -155,7 +160,14 @@ export const AICompanionPanel = forwardRef<AICompanionPanelHandle, { unit: UnitD
       setMessages((previous) => [
         ...previous,
         { role: 'user', content: localUserText },
-        { role: 'assistant', content: '', citations: [], pending: true },
+        {
+          role: 'assistant',
+          content: '',
+          citations: [],
+          reasoning: '',
+          toolCalls: [],
+          pending: true,
+        },
       ])
       setStreaming(true)
       const controller = new AbortController()
@@ -178,6 +190,23 @@ export const AICompanionPanel = forwardRef<AICompanionPanelHandle, { unit: UnitD
             } else if (event === 'citations') {
               const info = data as { citations: Citation[] }
               updateLastAssistant((message) => ({ ...message, citations: info.citations }))
+            } else if (event === 'reasoning') {
+              const info = data as { text: string }
+              updateLastAssistant((message) => ({
+                ...message,
+                reasoning: (message.reasoning ?? '') + info.text,
+              }))
+            } else if (event === 'tool_call') {
+              const info = data as {
+                index?: number
+                id?: string
+                name?: string
+                arguments?: string
+              }
+              updateLastAssistant((message) => ({
+                ...message,
+                toolCalls: mergeToolCallSnapshot(message.toolCalls, info),
+              }))
             } else if (event === 'delta') {
               const info = data as { text: string }
               updateLastAssistant((message) => ({
@@ -189,12 +218,16 @@ export const AICompanionPanel = forwardRef<AICompanionPanelHandle, { unit: UnitD
                 message_id: number
                 content: string
                 citations: Citation[]
+                reasoning?: string
+                tool_calls?: ToolCall[]
               }
               updateLastAssistant((message) => ({
                 ...message,
                 id: info.message_id,
                 content: info.content || message.content,
                 citations: info.citations ?? message.citations,
+                reasoning: info.reasoning ?? message.reasoning,
+                toolCalls: info.tool_calls ?? message.toolCalls,
                 pending: false,
               }))
             } else if (event === 'error') {
@@ -386,9 +419,16 @@ export const AICompanionPanel = forwardRef<AICompanionPanelHandle, { unit: UnitD
                 key={message.id !== undefined ? `${message.id}-${index}` : `assistant-${index}`}
                 className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm dark:border-slate-800 dark:bg-slate-950/60"
               >
+                <AssistantTrace
+                  reasoning={message.reasoning}
+                  toolCalls={message.toolCalls}
+                  pending={Boolean(message.pending)}
+                />
                 {message.content ? (
                   <Markdown>{message.content}</Markdown>
-                ) : message.pending ? (
+                ) : message.pending &&
+                  !message.reasoning?.trim() &&
+                  !(message.toolCalls && message.toolCalls.length > 0) ? (
                   <span className="text-xs text-slate-500">
                     AI 正在结合本章内容组织讲解…
                   </span>

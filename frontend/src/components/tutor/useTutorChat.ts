@@ -6,7 +6,9 @@ import type {
   Citation,
   TutorSessionDetail,
   TutorSessionSummary,
+  ToolCall,
 } from '../../types'
+import { mergeToolCallSnapshot } from './toolCalls'
 
 export interface TutorChatController {
   sessions: TutorSessionSummary[]
@@ -92,6 +94,8 @@ export function useTutorChat(): TutorChatController {
             role: message.role as 'user' | 'assistant',
             content: message.content,
             citations: message.citations,
+            reasoning: message.reasoning ?? '',
+            toolCalls: message.tool_calls ?? [],
           })),
       )
     } catch (caught) {
@@ -122,7 +126,14 @@ export function useTutorChat(): TutorChatController {
     setMessages((previous) => [
       ...previous,
       { role: 'user', content: text },
-      { role: 'assistant', content: '', citations: [], pending: true },
+      {
+        role: 'assistant',
+        content: '',
+        citations: [],
+        reasoning: '',
+        toolCalls: [],
+        pending: true,
+      },
     ])
     setStreaming(true)
     const controller = new AbortController()
@@ -143,6 +154,23 @@ export function useTutorChat(): TutorChatController {
           } else if (event === 'citations') {
             const info = data as { citations: Citation[] }
             updateLastAssistant((message) => ({ ...message, citations: info.citations }))
+          } else if (event === 'reasoning') {
+            const info = data as { text: string }
+            updateLastAssistant((message) => ({
+              ...message,
+              reasoning: (message.reasoning ?? '') + info.text,
+            }))
+          } else if (event === 'tool_call') {
+            const info = data as {
+              index?: number
+              id?: string
+              name?: string
+              arguments?: string
+            }
+            updateLastAssistant((message) => ({
+              ...message,
+              toolCalls: mergeToolCallSnapshot(message.toolCalls, info),
+            }))
           } else if (event === 'delta') {
             const info = data as { text: string }
             updateLastAssistant((message) => ({
@@ -150,12 +178,20 @@ export function useTutorChat(): TutorChatController {
               content: message.content + info.text,
             }))
           } else if (event === 'done') {
-            const info = data as { message_id: number; content: string; citations: Citation[] }
+            const info = data as {
+              message_id: number
+              content: string
+              citations: Citation[]
+              reasoning?: string
+              tool_calls?: ToolCall[]
+            }
             updateLastAssistant((message) => ({
               ...message,
               id: info.message_id,
               content: info.content || message.content,
               citations: info.citations ?? message.citations,
+              reasoning: info.reasoning ?? message.reasoning,
+              toolCalls: info.tool_calls ?? message.toolCalls,
               pending: false,
             }))
           } else if (event === 'error') {
